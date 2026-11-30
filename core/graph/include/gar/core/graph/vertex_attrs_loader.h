@@ -27,7 +27,8 @@ inline gar::core::graph::VertexAttributes LoadVertexAttributes(
         column.type == mg::ValueType::kFloat64 ||
         column.type == mg::ValueType::kFloat32 ||
         column.type == mg::ValueType::kTime ||
-        column.type == mg::ValueType::kBool) {
+        column.type == mg::ValueType::kBool ||
+        column.type == mg::ValueType::kString) {
       out.columns.push_back(column);
     }
   }

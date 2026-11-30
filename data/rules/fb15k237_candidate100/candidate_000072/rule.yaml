@@ -1,0 +1,25 @@
+rule:
+  id: candidate_000072
+  name: /film/actor/film./film/performance/film(x0,x1) ∧ /film/film/prequel^-1(x2,x3) → /film/actor/film./film/performance/film(x0,x3)
+  labels:
+    /film/film/prequel^-1: 467
+    /film/actor/film./film/performance/film: 6
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /film/actor/film./film/performance/film
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

@@ -83,9 +83,19 @@ void GroundPremises(const gar::GARule& rule, const Motif& mu,
       }
       case gar::PredKind::kMl: {
         const std::uint32_t id = table.Find(pred.model);
-        if (id != gar::core::analysis::kInvalidPredicate && pred.ml_vars.size() >= 2) {
-          out->push_back(MakeMlFact(id, emb[pred.ml_vars[0]],
-                                    emb[pred.ml_vars[1]]));
+        if (id != gar::core::analysis::kInvalidPredicate &&
+            pred.ml_vars.size() >= 2) {
+          out->push_back(MakeBinaryPredicateFact(
+              id, emb[pred.ml_vars[0]], emb[pred.ml_vars[1]]));
+        }
+        break;
+      }
+      case gar::PredKind::kSimilarity: {
+        const std::uint32_t id = table.Find(
+            gar::core::analysis::PredicateIdOf(pred, rule));
+        if (id != gar::core::analysis::kInvalidPredicate) {
+          out->push_back(MakeBinaryPredicateFact(
+              id, emb[pred.node], emb[pred.rhs_node]));
         }
         break;
       }

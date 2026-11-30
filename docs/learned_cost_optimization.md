@@ -70,7 +70,7 @@ derivations. Even with float, Learned wall is +17.7% vs Det on g011 for −11%
 derived — cost still exceeds benefit. Making encoding free would barely flip deep
 goals (consistent with prior BioKG findings).
 
-The genuine computation reducer is **backward search (AdaDeduce)**: −88% derived,
+The genuine computation reducer is **backward-first hybrid search**: −88% derived,
 −87% wall on FinReflectKG (see `finreflectkg_results.md`). Learned relevance is an
 honest ablation, not the source of the speedup.
 

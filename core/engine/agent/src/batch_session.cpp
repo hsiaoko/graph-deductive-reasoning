@@ -25,6 +25,8 @@ std::vector<deduce::ActionRecord> DeduceSession::SelectReadyBatch() {
     for (auto* rec : candidates) {
       kit_.scorer->Score(state_->rules()[rec->motif.rule], rec->motif, sctx_,
                          &rec->score);
+      rec->score_witness_count = witness_->Count();
+      rec->selection_is_upper_bound = false;
     }
     fx.score_wall_ms += std::chrono::duration<double, std::milli>(
                             std::chrono::steady_clock::now() - started)

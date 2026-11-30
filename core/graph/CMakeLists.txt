@@ -10,6 +10,7 @@ add_library(gar_graph STATIC
     src/graph_loader.cpp
     src/pattern_matcher.cpp
     src/predicate_evaluator.cpp
+    src/similarity.cpp
     src/fact_merger.cpp
 )
 add_library(gar::core::graph ALIAS gar_graph)

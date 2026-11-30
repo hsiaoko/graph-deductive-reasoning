@@ -1,0 +1,25 @@
+rule:
+  id: candidate_000094
+  name: /soccer/football_team/current_roster./sports/sports_team_roster/position(x0,x1) ∧ /sports/sports_position/players./sports/sports_team_roster/position^-1(x2,x3) → /soccer/football_team/current_roster./sports/sports_team_roster/position(x0,x3)
+  labels:
+    /sports/sports_position/players./sports/sports_team_roster/position^-1: 415
+    /soccer/football_team/current_roster./sports/sports_team_roster/position: 4
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /soccer/football_team/current_roster./sports/sports_team_roster/position
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

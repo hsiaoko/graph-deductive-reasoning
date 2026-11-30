@@ -1,0 +1,26 @@
+rule:
+  id: candidate_000015
+  name: /film/film/story_by(x0,x1) ∧ /people/person/nationality(x2,x3) → /film/film/release_date_s./film/film_regional_release_date/film_release_region(x0,x3)
+  labels:
+    /film/film/release_date_s./film/film_regional_release_date/film_release_region: 13
+    /people/person/nationality: 48
+    /film/film/story_by: 155
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /film/film/release_date_s./film/film_regional_release_date/film_release_region
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

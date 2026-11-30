@@ -46,6 +46,7 @@ struct ExecConfig {
   double wall_limit_sec = 0.0;
   // Keep deriving after any goal-conforming fact when enumerating an open goal.
   bool enumerate_open = false;
+  bool lazy_head_known = false;
   // Every `fair_interval` policy selections, force the longest-waiting
   // ready action (0 = off, pure policy order). The fair picks are marked
   // in the event trace.
@@ -158,6 +159,23 @@ struct AgentResult {
     std::uint64_t revival_passes = 0;
     std::uint64_t score_calls = 0;
     std::uint64_t scored_candidates = 0;
+    std::uint64_t stale_candidates = 0;
+    std::uint64_t stale_head_known = 0;
+    std::uint64_t stale_inadmissible = 0;  // Cached admissibility at collection.
+    std::uint64_t upper_bound_candidates = 0;
+    // Upper-bound updates skipped for known-head candidates.
+    std::uint64_t upper_skipped_head_known = 0;
+    std::uint64_t upper_bound_refined = 0;
+    // ScoreReady calls skipped for known-head upper-bound heap heads.
+    std::uint64_t refine_skipped_head_known = 0;
+    std::uint64_t node_gate_checks = 0;
+    std::uint64_t node_gate_rejections = 0;
+    std::uint64_t node_overlap_candidates = 0;
+    std::uint64_t delta_candidates_considered = 0;
+    std::uint64_t delta_node_hits = 0;
+    // Dense: full candidate-bundle/witness-bundle dot products. Node-local:
+    // complete NodeLocalDot candidate evaluations, not individual dense dots.
+    std::uint64_t hdc_full_dot_calls = 0;
     double search_cost = 0.0;
     double proof_cost = 0.0;
     double prepare_wall_ms = 0.0;

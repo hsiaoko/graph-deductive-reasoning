@@ -34,6 +34,8 @@
 //       - {src: 0, dst: 1, label: "owns"}                             # edge
 //       - {var: 0, attr: "phone"}                                     # exists
 //       - {model: "M_anom", vars: [0, 1], label: "anom", threshold: 0.8}  # ml
+//       - {kind: similarity, method: jaccard, lhs: {var: 0, attr: "name"},
+//          rhs: {var: 1, attr: "name"}, op: ">=", threshold: 0.8}
 //     consequent:           # p0; single predicate; omit for a query ψ
 //       {src: 0, dst: 2, label: "HighRisk"}
 //     quality:

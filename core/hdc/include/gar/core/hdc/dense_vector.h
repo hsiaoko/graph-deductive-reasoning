@@ -15,9 +15,11 @@ class DenseVector {
 
   static DenseVector FromHypervector(const Hypervector& packed);
 
+  void Clear();
   void Add(const DenseVector& other);
   void Scale(double factor);
   [[nodiscard]] double Dot(const DenseVector& other) const;
+  [[nodiscard]] double DistanceNorm(const DenseVector& other) const;
   [[nodiscard]] double Norm() const;
   [[nodiscard]] DenseVector Normalized() const;
 

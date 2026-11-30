@@ -54,6 +54,10 @@ YAML::Node EmitPredicate(const Predicate& p, const RevLabels& rev) {
       std::visit([&](const auto& x) { n["value"] = x; }, p.value);
       break;
     case PredKind::kVar:
+    case PredKind::kSimilarity:
+      if (p.kind == PredKind::kSimilarity) {
+        n["method"] = ToString(p.similarity_method);
+      }
       n["lhs"] = YAML::Node(YAML::NodeType::Map);
       n["lhs"]["var"] = p.node;
       n["lhs"]["attr"] = p.attr;
@@ -61,6 +65,7 @@ YAML::Node EmitPredicate(const Predicate& p, const RevLabels& rev) {
       n["rhs"] = YAML::Node(YAML::NodeType::Map);
       n["rhs"]["var"] = p.rhs_node;
       n["rhs"]["attr"] = p.rhs_attr;
+      if (p.kind == PredKind::kSimilarity) n["threshold"] = p.threshold;
       break;
     case PredKind::kEdge:
       n["src"] = p.src;

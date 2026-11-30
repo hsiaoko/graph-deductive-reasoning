@@ -48,6 +48,7 @@ class ReasoningAgent {
   // goal's relation is not derivable by any rule (no d(.) table exists).
   AgentResult Run(AgentState* state, const Goal& goal,
                   const ExecConfig& cfg) const {
+    comps_.scorer->BeginGoal();
     if (goal.args[0] && goal.args[1] && cfg.policy_trace_path.empty() &&
         state->ContainsEdge(goal.slot, *goal.args[0], *goal.args[1])) {
       AgentResult result;
@@ -84,7 +85,9 @@ class ReasoningAgent {
     }
 
     WitnessLog witness(encoder_.dim(), &state->graph(), ctx.table,
-                       comps_.scorer->NeedsHdcWitness());
+                       comps_.scorer->NeedsHdcWitness(),
+                       comps_.scorer->NeedsHdcBitWitness(),
+                       comps_.scorer->NeedsHdcNodeIndex());
     const ExecKit kit{comps_.scorer.get(), comps_.policy.get(),
                       comps_.cost_model.get(), comps_.proof_star_model.get(),
                       comps_.relevance_model.get(), comps_.star_guide.get(),

@@ -62,8 +62,11 @@ struct ActionRecord {
   Motif motif;             // complete embedding only
   RuleHead head;
   std::uint64_t seq = 0;   // R enqueue sequence (fairness)
-  ScoredMotif score;       // maintained by DeduceSession for exact/null
+  ScoredMotif score;       // Incremental or witness-versioned cached score.
+  // Nonincremental cache version. Nullopt marks a new action stale.
+  std::optional<std::uint64_t> score_witness_count;
   double selection_priority = 0.0;  // score plus any policy perturbation
+  bool selection_is_upper_bound = false;
   double guide_priority = 0.0;      // optional first lexicographic key
   std::vector<FactKey> premise_keys;  // exact-witness update subscriptions
 };
@@ -94,6 +97,7 @@ class WorkingSet {
                   std::optional<double> guide_priority = std::nullopt);
   ActionRecord* HighestReady();
   void DiscardHighestReady();
+  void RebuildReadyHeap();
 
   // W ops. Partial waits are indexed by their exact ground key or open-side
   // binding; MatchingPartials returns ids in current suspended-vector order.
@@ -113,7 +117,6 @@ class WorkingSet {
     std::uint64_t id = 0;
     bool admissible = false;
   };
-  void RebuildReadyHeap();
 
   std::vector<ActionRecord> ready_;
   std::unordered_map<std::uint64_t, std::size_t> ready_positions_;

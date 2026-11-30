@@ -8,8 +8,9 @@
 //   kAttr   attribute fact on a vertex: (predicate-table id of the
 //           attribute name, vertex) arity 1; a grounded var predicate
 //           x.A=y.B keeps both vertices (arity 2)
-//   kMl     ML-predicate fact: (predicate-table id of the model name, two
-//           vertices)
+//   kBinaryPredicate
+//           non-edge binary predicate fact: (predicate-table id, two vertices);
+//           used by ML and similarity predicates
 
 #include <array>
 #include <cstdint>
@@ -17,11 +18,12 @@
 namespace gar::core::engine {
 namespace agent {
 
-enum class FactKind { kEdge, kAttr, kMl };
+enum class FactKind { kEdge, kAttr, kBinaryPredicate };
 
 struct Fact {
   FactKind kind = FactKind::kEdge;
-  std::uint32_t pred = 0;  // kEdge: base slot; kAttr/kMl: predicate-table id
+  std::uint32_t pred = 0;  // kEdge: base slot
+                           // kAttr/kBinaryPredicate: predicate-table id
   std::array<std::uint32_t, 2> args = {0, 0};
   std::uint32_t arity = 0;
 
@@ -71,9 +73,9 @@ inline Fact MakeAttrFact2(std::uint32_t pred_id, std::uint32_t v0,
   return Fact{FactKind::kAttr, pred_id, {v0, v1}, 2};
 }
 
-inline Fact MakeMlFact(std::uint32_t pred_id, std::uint32_t v0,
-                       std::uint32_t v1) {
-  return Fact{FactKind::kMl, pred_id, {v0, v1}, 2};
+inline Fact MakeBinaryPredicateFact(std::uint32_t pred_id, std::uint32_t v0,
+                                    std::uint32_t v1) {
+  return Fact{FactKind::kBinaryPredicate, pred_id, {v0, v1}, 2};
 }
 
 }  // namespace agent

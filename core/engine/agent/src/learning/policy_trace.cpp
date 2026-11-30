@@ -20,7 +20,8 @@ Json ToJson(const Fact& fact) {
 
 Fact ParseFact(const Json& value) {
   const auto kind = value.at("kind").get<std::uint32_t>();
-  if (kind > static_cast<std::uint32_t>(FactKind::kMl)) {
+  if (kind >
+      static_cast<std::uint32_t>(FactKind::kBinaryPredicate)) {
     throw std::invalid_argument("policy trace contains an invalid fact kind");
   }
   Fact fact;

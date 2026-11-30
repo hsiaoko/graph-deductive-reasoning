@@ -27,7 +27,7 @@ struct RuleSetStats {
 
   // Antecedent predicate kinds over all rules.
   std::uint64_t pred_const = 0, pred_var = 0, pred_exists = 0;
-  std::uint64_t pred_edge = 0, pred_ml = 0;
+  std::uint64_t pred_edge = 0, pred_ml = 0, pred_similarity = 0;
 
   // Dependency shape.
   std::uint64_t num_predicates = 0;

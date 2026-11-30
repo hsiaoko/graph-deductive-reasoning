@@ -1,0 +1,26 @@
+rule:
+  id: candidate_000008
+  name: /people/person/place_of_birth(x0,x1) ∧ /location/administrative_division/first_level_division_of(x2,x3) → /people/person/nationality(x0,x3)
+  labels:
+    /people/person/nationality: 48
+    /location/administrative_division/first_level_division_of: 205
+    /people/person/place_of_birth: 24
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /people/person/nationality
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

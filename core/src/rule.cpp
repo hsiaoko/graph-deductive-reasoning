@@ -1,5 +1,6 @@
 #include "gar/core/rule.h"
 
+#include <cmath>
 #include <stdexcept>
 
 namespace gar {
@@ -39,8 +40,22 @@ void GARule::Validate() const {
         check_node(p.node, where);
         break;
       case PredKind::kVar:
+      case PredKind::kSimilarity:
         check_node(p.node, where);
         check_node(p.rhs_node, where);
+        if (p.kind == PredKind::kSimilarity) {
+          if (p.attr.empty() || p.rhs_attr.empty()) {
+            throw std::runtime_error("GARule '" + name + "': " + where +
+                                     " similarity predicate requires nonempty "
+                                     "attributes");
+          }
+          if (!std::isfinite(p.threshold) || p.threshold < 0.0 ||
+              p.threshold > 1.0) {
+            throw std::runtime_error("GARule '" + name + "': " + where +
+                                     " Jaccard threshold must be finite and "
+                                     "in [0, 1]");
+          }
+        }
         break;
       case PredKind::kEdge:
         check_node(p.src, where);
@@ -59,7 +74,14 @@ void GARule::Validate() const {
 
   for (VertexID v : pivot) check_node(v, "pivot");
   for (const auto& p : antecedent) check_pred(p, "antecedent");
-  if (consequent) check_pred(*consequent, "consequent");
+  if (consequent) {
+    if (consequent->kind == PredKind::kSimilarity) {
+      throw std::runtime_error("GARule '" + name +
+                               "': similarity predicate is only allowed in the "
+                               "antecedent");
+    }
+    check_pred(*consequent, "consequent");
+  }
 }
 
 void GARule::Print(std::ostream& os) const {
@@ -141,6 +163,7 @@ void GARule::Print(std::ostream& os) const {
       case PredKind::kEdge:   return "edge";
       case PredKind::kExists: return "exists";
       case PredKind::kMl:     return "ml";
+      case PredKind::kSimilarity: return "similarity";
     }
     return "?";
   };

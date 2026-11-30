@@ -1,0 +1,27 @@
+rule:
+  id: candidate_000028
+  name: /location/country/second_level_divisions(x0,x1) ∧ /location/capital_of_administrative_division/capital_of./location/administrative_division_capital_relationship/administrative_division^-1(x2,x3) → /location/location/contains(x0,x3)
+  labels:
+    /location/location/contains: 15
+    ? /location/capital_of_administrative_division/capital_of./location/administrative_division_capital_relationship/administrative_division^-1
+    : 431
+    /location/country/second_level_divisions: 87
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /location/location/contains
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

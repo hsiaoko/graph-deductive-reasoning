@@ -142,6 +142,10 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
         throw std::invalid_argument(
             "ML predicates on GPU chase require a host evaluation adapter");
       }
+      if (pred.kind == gar::PredKind::kSimilarity) {
+        throw std::invalid_argument(
+            "similarity predicates on GPU chase require CPU evaluation");
+      }
       if (pred.kind == gar::PredKind::kEdge &&
           pred.label == gar::kWildcardLabel) {
         skip("unresolved edge predicate label");
@@ -293,6 +297,7 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
           break;
         }
         case gar::PredKind::kMl:
+        case gar::PredKind::kSimilarity:
           break;  // pre-filtered above
       }
     }

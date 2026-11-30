@@ -268,6 +268,13 @@ std::array<double, 11> DeduceSession::ActionFeatures(
 
 void DeduceSession::ScoreReady(deduce::ActionRecord* rec) {
   auto& fx = *res_.stats;
+  ++fx.node_gate_checks;
+  if (witness_->IntersectsNodes(rec->motif.embedding)) {
+    ++fx.node_overlap_candidates;
+  } else {
+    ++fx.node_gate_rejections;
+  }
+  const bool was_upper_bound = rec->selection_is_upper_bound;
   const auto started = std::chrono::steady_clock::now();
   kit_.scorer->Score(state_->rules()[rec->motif.rule], rec->motif, sctx_,
                      &rec->score);
@@ -276,6 +283,13 @@ void DeduceSession::ScoreReady(deduce::ActionRecord* rec) {
                           .count();
   ++fx.score_calls;
   ++fx.scored_candidates;
+  rec->score_witness_count = witness_->Count();
+  if (kit_.scorer->NeedsHdcWitness() && *rec->score_witness_count > 0 &&
+      rec->score.premises_total > 0) {
+    ++fx.hdc_full_dot_calls;
+  }
+  rec->selection_is_upper_bound = false;
+  if (was_upper_bound) ++fx.upper_bound_refined;
   rec->selection_priority =
       kit_.policy->SelectionPriorityForCandidate(rec->id, rec->score);
   if (kit_.policy->PrefersHighestScore()) {
@@ -286,7 +300,13 @@ void DeduceSession::ScoreReady(deduce::ActionRecord* rec) {
 deduce::ActionRecord& DeduceSession::EnqueueReady(Motif mu, RuleHead head) {
   ++res_.stats->ready_insertions;
   auto& rec = ws_.AddReady(std::move(mu), head);
-  if (!IncrementalScores()) return rec;
+  if (!IncrementalScores()) {
+    if (cfg_.batch_size == 1 && kit_.policy->SupportsScoreValues() &&
+        kit_.policy->PrefersHighestScore()) {
+      score_values_pending_.push_back(rec.id);
+    }
+    return rec;
+  }
   ScoreReady(&rec);
   std::vector<Fact> premises;
   GroundPremises(state_->rules()[rec.motif.rule], rec.motif, g_, *ctx_.table,
@@ -810,7 +830,7 @@ gar::core::graph::DerivedEdge DeduceSession::Derive(
   step.derived = d;
   step.action_id = rec.id;
   step.handcrafted_score = rec.score.total;
-  step.policy_score = rec.selection_priority;
+  step.policy_score = IncrementalScores() ? rec.selection_priority : 0.0;
   res_.chain.push_back(std::move(step));
   const auto t4 = std::chrono::steady_clock::now();
   ++fx.derive_events;
@@ -1138,8 +1158,138 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
     return chosen;
   }
   deduce::ActionRecord* chosen = nullptr;
-  if (IncrementalScores() && kit_.policy->PrefersHighestScore()) {
+  const bool incremental_scores = IncrementalScores();
+  const bool use_score_values_heap =
+      !incremental_scores && kit_.policy->SupportsScoreValues() &&
+      kit_.policy->PrefersHighestScore();
+  const bool use_score_upper_bounds =
+      use_score_values_heap && kit_.policy->SupportsScoreUpperBounds() &&
+      kit_.scorer->SupportsScoreUpperBounds();
+  const bool use_node_local_scores = kit_.scorer->NeedsHdcNodeIndex();
+  double witness_delta_norm = 0.0;
+  const auto collect_stale = [&](deduce::ActionRecord* rec,
+                                 std::vector<deduce::ActionRecord*>* stale,
+                                 std::vector<const Motif*>* mus,
+                                 bool apply_global_delta,
+                                 bool delta_node_hit) {
+    ++fx.stale_candidates;
+    ++fx.node_gate_checks;
+    if (witness_->IntersectsNodes(rec->motif.embedding)) {
+      ++fx.node_overlap_candidates;
+    } else {
+      ++fx.node_gate_rejections;
+    }
+    const bool head_known = state_->ContainsEdge(
+        rec->head.slot, rec->motif.embedding[rec->head.pu],
+        rec->motif.embedding[rec->head.pv]);
+    if (head_known) ++fx.stale_head_known;
+    rec->score.admissible = rec->score.admissible && !head_known;
+    if (!rec->score.admissible) ++fx.stale_inadmissible;
+    if (use_score_upper_bounds && rec->score_witness_count.has_value()) {
+      if (cfg_.lazy_head_known && head_known) {
+        ++fx.upper_skipped_head_known;
+        rec->selection_is_upper_bound = false;
+        return;
+      }
+      if (use_node_local_scores && apply_global_delta && !delta_node_hit) {
+        rec->score_witness_count = witness_->Count();
+        return;
+      }
+      const double delta_norm =
+          use_node_local_scores
+              ? witness_->NodeLocalDeltaNorm(rec->motif.embedding,
+                                             *rec->score_witness_count)
+              : witness_delta_norm;
+      rec->selection_priority = kit_.scorer->ScoreUpperBound(
+          rec->score, rec->selection_priority, rec->selection_is_upper_bound,
+          delta_norm);
+      rec->selection_is_upper_bound = true;
+      rec->guide_priority = kit_.policy->GuidePriority(rec->score);
+      if (use_node_local_scores) rec->score_witness_count = witness_->Count();
+      ++fx.upper_bound_candidates;
+      return;
+    }
+    stale->push_back(rec);
+    mus->push_back(&rec->motif);
+  };
+  if (use_score_values_heap) {
+    const std::uint64_t witness_count = witness_->Count();
+    std::vector<deduce::ActionRecord*> stale;
+    std::vector<const Motif*> mus;
+    const bool global_witness_change =
+        score_values_witness_count_ != witness_count;
+    if (global_witness_change) {
+      std::fill(delta_nodes_.begin(), delta_nodes_.end(), 0);
+      witness_->MarkNodesSince(score_values_witness_count_.value_or(0),
+                               &delta_nodes_);
+      if (use_score_upper_bounds && score_upper_witness_) {
+        witness_delta_norm =
+            score_upper_witness_->DistanceNorm(witness_->hdc());
+      }
+      stale.reserve(ws_.ready().size());
+      mus.reserve(ws_.ready().size());
+      for (auto& rec : ws_.ready()) {
+        if (rec.score_witness_count == witness_count) continue;
+        ++fx.delta_candidates_considered;
+        const bool delta_node_hit =
+            WitnessLog::IntersectsNodes(rec.motif.embedding, delta_nodes_);
+        if (delta_node_hit) ++fx.delta_node_hits;
+        collect_stale(&rec, &stale, &mus, true, delta_node_hit);
+      }
+    } else {
+      stale.reserve(score_values_pending_.size());
+      mus.reserve(score_values_pending_.size());
+      for (const std::uint64_t id : score_values_pending_) {
+        auto* rec = ws_.FindReady(id);
+        if (rec == nullptr || rec->score_witness_count == witness_count) {
+          continue;
+        }
+        collect_stale(rec, &stale, &mus, false, false);
+      }
+    }
+    score_values_pending_.clear();
+    score_values_witness_count_ = witness_count;
+    if (!stale.empty()) {
+      std::vector<ScoredMotif> scored;
+      const auto score_started = std::chrono::steady_clock::now();
+      kit_.scorer->ScoreValuesBatch(state_->rules(), mus, sctx_, &scored);
+      fx.score_wall_ms += std::chrono::duration<double, std::milli>(
+                              std::chrono::steady_clock::now() - score_started)
+                              .count();
+      ++fx.score_calls;
+      fx.scored_candidates += stale.size();
+      for (std::size_t i = 0; i < stale.size(); ++i) {
+        auto& rec = *stale[i];
+        if (kit_.scorer->NeedsHdcWitness() && witness_count > 0 &&
+            scored[i].premises_total > 0) {
+          ++fx.hdc_full_dot_calls;
+        }
+        rec.score = std::move(scored[i]);
+        rec.score_witness_count = witness_count;
+        rec.selection_is_upper_bound = false;
+        rec.selection_priority =
+            kit_.policy->SelectionPriorityForCandidate(rec.id, rec.score);
+        if (global_witness_change) {
+          rec.guide_priority = kit_.policy->GuidePriority(rec.score);
+        } else {
+          ws_.TouchReady(rec.id, kit_.policy->GuidePriority(rec.score));
+        }
+      }
+    }
+    if (global_witness_change) ws_.RebuildReadyHeap();
+    if (use_score_upper_bounds && global_witness_change &&
+        !kit_.scorer->NeedsHdcNodeIndex()) {
+      score_upper_witness_ = witness_->hdc().Clone();
+    }
+  }
+  if (kit_.policy->PrefersHighestScore() &&
+      (incremental_scores || use_score_values_heap)) {
     while ((chosen = ws_.HighestReady()) != nullptr) {
+      if (!cfg_.lazy_head_known && use_score_upper_bounds &&
+          chosen->selection_is_upper_bound) {
+        ScoreReady(chosen);
+        continue;
+      }
       const bool head_known = state_->ContainsEdge(
           chosen->head.slot, chosen->motif.embedding.data()[chosen->head.pu],
           chosen->motif.embedding.data()[chosen->head.pv]);
@@ -1148,6 +1298,15 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
         chosen->score.admissible = admissible;
         ws_.TouchReady(chosen->id);
         continue;
+      }
+      if (use_score_upper_bounds && chosen->selection_is_upper_bound) {
+        if (head_known) {
+          ++fx.refine_skipped_head_known;
+          chosen->selection_is_upper_bound = false;
+        } else {
+          ScoreReady(chosen);
+          continue;
+        }
       }
       // A known head is removed by Run's zero-cost skip-known path. Filtering
       // it only from the heap would strand R nonempty and block later stars.
@@ -1160,7 +1319,7 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
     }
   } else {
     std::optional<std::size_t> pick;
-    if (IncrementalScores()) {
+    if (incremental_scores) {
       std::vector<double> totals;
       std::vector<char> admissible;
       totals.reserve(ws_.ready().size());
@@ -1176,18 +1335,61 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
       }
       pick = kit_.policy->SelectScores(totals, admissible);
     } else {
-      std::vector<Motif> mus;
+      const std::uint64_t witness_count = witness_->Count();
+      std::vector<deduce::ActionRecord*> stale;
+      std::vector<const Motif*> mus;
+      stale.reserve(ws_.ready().size());
       mus.reserve(ws_.ready().size());
-      for (const auto& rec : ws_.ready()) mus.push_back(rec.motif);
+      for (auto& rec : ws_.ready()) {
+        if (rec.score_witness_count == witness_count) continue;
+        collect_stale(&rec, &stale, &mus, false, false);
+      }
       std::vector<ScoredMotif> scored;
-      const auto score_started = std::chrono::steady_clock::now();
-      kit_.scorer->ScoreBatch(state_->rules(), mus, sctx_, &scored);
-      fx.score_wall_ms += std::chrono::duration<double, std::milli>(
-                              std::chrono::steady_clock::now() - score_started)
-                              .count();
-      ++fx.score_calls;
-      fx.scored_candidates += mus.size();
-      pick = kit_.policy->Select(scored);
+      std::vector<double> totals;
+      std::vector<char> admissible;
+      const bool use_score_values = kit_.policy->SupportsScoreValues();
+      if (!stale.empty()) {
+        const auto score_started = std::chrono::steady_clock::now();
+        if (use_score_values) {
+          kit_.scorer->ScoreValuesBatch(state_->rules(), mus, sctx_, &scored);
+        } else {
+          kit_.scorer->ScoreBatch(state_->rules(), mus, sctx_, &scored);
+        }
+        fx.score_wall_ms += std::chrono::duration<double, std::milli>(
+                                std::chrono::steady_clock::now() - score_started)
+                                .count();
+        ++fx.score_calls;
+        fx.scored_candidates += stale.size();
+        for (std::size_t i = 0; i < stale.size(); ++i) {
+          auto& rec = *stale[i];
+          if (kit_.scorer->NeedsHdcWitness() && witness_count > 0 &&
+              scored[i].premises_total > 0) {
+            ++fx.hdc_full_dot_calls;
+          }
+          rec.score = std::move(scored[i]);
+          rec.score_witness_count = witness_count;
+          rec.selection_is_upper_bound = false;
+        }
+      }
+      totals.clear();
+      admissible.clear();
+      scored.clear();
+      for (auto& rec : ws_.ready()) {
+        rec.score.admissible =
+            rec.score.admissible &&
+            !state_->ContainsEdge(rec.head.slot,
+                                  rec.motif.embedding.data()[rec.head.pu],
+                                  rec.motif.embedding.data()[rec.head.pv]);
+        if (use_score_values) {
+          totals.push_back(rec.score.total);
+          admissible.push_back(rec.score.admissible);
+        } else {
+          scored.push_back(rec.score);
+        }
+      }
+      pick = use_score_values
+                 ? kit_.policy->SelectScores(totals, admissible)
+                 : kit_.policy->Select(scored);
     }
     if (pick) chosen = &ws_.ready()[*pick];
   }
@@ -1203,6 +1405,14 @@ AgentResult DeduceSession::Run() {
   res_.stats.emplace();
   t0_ = std::chrono::steady_clock::now();
   verify_ = std::getenv("GAR_VERIFY_DEDUCE") != nullptr;
+  if (cfg_.batch_size == 1 && !IncrementalScores() &&
+      kit_.policy->SupportsScoreValues() &&
+      kit_.policy->SupportsScoreUpperBounds() &&
+      kit_.policy->PrefersHighestScore() &&
+      kit_.scorer->SupportsScoreUpperBounds() &&
+      !kit_.scorer->NeedsHdcNodeIndex()) {
+    score_upper_witness_ = witness_->hdc().Clone();
+  }
   if (!cfg_.policy_trace_path.empty()) {
     const auto* score_config = kit_.scorer->handcrafted_config();
     if (!IncrementalScores() || score_config == nullptr) {

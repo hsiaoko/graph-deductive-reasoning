@@ -1,0 +1,25 @@
+rule:
+  id: candidate_000053
+  name: /base/popstra/celebrity/dated./base/popstra/dated/participant^-1(x0,x1) ∧ /common/topic/webpage./common/webpage/category(x2,x3) → /common/topic/webpage./common/webpage/category(x0,x3)
+  labels:
+    /common/topic/webpage./common/webpage/category: 25
+    /base/popstra/celebrity/dated./base/popstra/dated/participant^-1: 314
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /common/topic/webpage./common/webpage/category
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

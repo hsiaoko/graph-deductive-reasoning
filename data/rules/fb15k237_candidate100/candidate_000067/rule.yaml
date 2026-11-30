@@ -1,0 +1,26 @@
+rule:
+  id: candidate_000067
+  name: /music/artist/origin(x0,x1) ∧ /location/hud_county_place/place^-1(x2,x3) → /people/person/places_lived./people/place_lived/location(x0,x3)
+  labels:
+    /people/person/places_lived./people/place_lived/location: 66
+    /location/hud_county_place/place^-1: 293
+    /music/artist/origin: 160
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /people/person/places_lived./people/place_lived/location
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

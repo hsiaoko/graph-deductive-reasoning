@@ -18,7 +18,9 @@
 //
 //   gar_reason --mode agent --csr <dir> --rules <root>
 //              --goal 'rel_name(src,dst)' --budget B
-//              [--policy deterministic|random|hybrid|jev|learned] [--scorer exact|hdc|null]
+//              [--enumerate-open] [--lazy-head-known]
+//              [--policy deterministic|random|hybrid|jev|learned]
+//              [--scorer exact|hdc|hdc-node|hdc-bit|null]
 //              [--hdc-dim N] [--seed 42]
 //              [--max-candidates-per-rule 256]
 //              [--alpha A] [--beta B] [--lambda L] [--gamma G] [--nu2 N2]
@@ -94,8 +96,8 @@ TargetAttrArg ParseTargetAttr(const std::string& spec) {
   }
   if (std::holds_alternative<std::string>(parsed)) {
     throw std::invalid_argument(
-        "--target-attr VALUE must be numeric or boolean; string vertex "
-        "attributes are not loaded");
+        "--target-attr VALUE must be numeric or boolean; string target "
+        "attributes are unsupported");
   }
   return {static_cast<std::uint32_t>(position[0] - '0'),
           spec.substr(first + 1, second - first - 1), std::move(parsed)};
@@ -114,8 +116,9 @@ void PrintUsage() {
          "[--max-derivations N] [--max-matches N]\n"
          "  gar_reason --mode agent [--engine cpu|gpu] --csr <csr_dir> "
          "--rules <rules_root> --goal 'rel_name(src,dst)' --budget B "
-         "[--enumerate-open] [--policy "
-         "deterministic|random|uniform-random|hybrid|jev|learned|adaptive] [--scorer exact|hdc|null] [--hdc-dim N] "
+         "[--enumerate-open] [--lazy-head-known] [--policy "
+         "deterministic|random|uniform-random|hybrid|jev|learned|adaptive] "
+         "[--scorer exact|hdc|hdc-node|hdc-bit|null] [--hdc-dim N] "
          "[--seed N] [--policy-seed N] [--hdc-seed N] "
          "[--max-candidates-per-rule N] [--relevance-model PATH] "
          "[--wall-limit S] [--fair-interval N] [--batch-size K] "

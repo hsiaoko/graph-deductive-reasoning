@@ -5,6 +5,11 @@ Date: 2026-11-25. Protocol: 50 derived goals stratified by closure round
 derived counts were identical, so 1 seed = the 3-seed median). Per-goal wall
 summed across goals. Learned uses the float-SIMD optimized encoder.
 
+Historical naming applies to this report. `DepOnly` below means the former
+cone-restricted Chase with goal early stop, not the current full-closure
+DepOnly-Chase baseline. `AdaDeduce` below means the backward-first hybrid
+search direction, which current experiment guides call `HybridDirection`.
+
 ## Main table (total over 50 goals)
 
 | method | derived facts | wall (s) | hit | vs Det derived | vs Det wall |

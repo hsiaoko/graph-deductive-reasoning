@@ -41,10 +41,10 @@ facts so is excluded.
 | method | command flags | scope |
 |---|---|---|
 | **Chase** | `--mode chase --threads 1` (no goal) | one full closure answering all goals |
-| **DepOnly** | `--mode dep-only --goal <spec>` | per-goal cone chase + early-stop |
+| **DepOnly-Chase** | `--mode dep-only --goal <spec>` | per-goal cone-restricted closure without goal early stop |
 | **Deterministic** | `--mode agent --search-direction forward --policy deterministic --star-order goal --scorer exact` | per-goal forward agent |
 | **Learned** | `--mode agent --search-direction forward --policy learned --relevance-model <fin_model> --learned-handcrafted-weight 0 --learned-relevance-weight 1` | per-goal forward + learned relevance |
-| **AdaDeduce** | `--mode agent --search-direction hybrid` | per-goal backward-first + forward fallback |
+| **HybridDirection** | `--mode agent --search-direction hybrid` | per-goal backward-first + forward fallback |
 
 Common flags: `--engine cpu --budget 1000000000 --wall-limit 900
 --max-candidates-per-rule 10000000 --hdc-dim 128 --policy-seed <seed>
@@ -67,9 +67,9 @@ fingerprint and will not load). Steps:
 - Total derived / total wall = sum of per-goal medians across the 50 goals,
   reported overall and per round-stratum.
 - Chase is a single full-closure run (no seed variance); its wall is the
-  one-closure cost answering all goals. DepOnly/Deterministic/Learned/AdaDeduce
+  one-closure cost answering all goals. DepOnly/Deterministic/Learned/HybridDirection
   are per-goal sums.
-- Deterministic/Learned/AdaDeduce are seed-sensitive only via tie-breaks;
+- Deterministic/Learned/HybridDirection are seed-sensitive only via tie-breaks;
   DepOnly is deterministic (seed-invariant).
 
 ## 6. Metrics
@@ -83,7 +83,7 @@ fingerprint and will not load). Steps:
 ## 7. Expected picture (from pilot)
 
 - Chase 100.23s / 3.12M derived (one closure).
-- AdaDeduce (backward) ~19× faster than Chase on round-1 goals (pilot 20 goals
+- HybridDirection (backward) ~19× faster than Chase on round-1 goals (pilot 20 goals
   5.25s); deeper goals stress backward (may fall back to forward).
 - Deterministic forward derives the cone frontier per goal (slower than backward
   on shallow, may beat Chase amortization on deep).
@@ -93,6 +93,6 @@ fingerprint and will not load). Steps:
 ## 8. Open items before run
 
 - Confirm goal stratification (8/8/8/8/8/6/4) and sampling seed.
-- Confirm AdaDeduce = hybrid (vs bidirectional).
+- Confirm HybridDirection = hybrid (vs bidirectional).
 - Confirm Learned model training scope (train goal count, hidden size).
 - Output dir: `.work_hdcv/overall-performance/finreflectkg-50/`.

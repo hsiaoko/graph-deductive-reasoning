@@ -1,0 +1,25 @@
+rule:
+  id: candidate_000060
+  name: /film/film/prequel(x0,x1) ∧ /film/film/produced_by(x2,x3) → /film/film/produced_by(x0,x3)
+  labels:
+    /film/film/produced_by: 84
+    /film/film/prequel: 230
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /film/film/produced_by
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

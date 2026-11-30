@@ -3,7 +3,10 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
+
+#include "gar/core/graph/similarity.h"
 
 namespace gar::core::graph {
 
@@ -115,6 +118,33 @@ bool EvalAntecedent(const std::vector<Predicate>& antecedent,
         if (!AttributeValid(*lhs, ri) || !AttributeValid(*rhs, rj)) return false;
         if (!EvalCmp(pred.op, AttributeValue(*lhs, ri),
                      AttributeValue(*rhs, rj))) {
+          return false;
+        }
+        break;
+      }
+      case PredKind::kSimilarity: {
+        if (attrs == nullptr) return false;
+        namespace mg = sics::matrixgraph::core::data_structures;
+        const Attribute* lhs = FindAttribute(*attrs, pred.attr);
+        const Attribute* rhs = FindAttribute(*attrs, pred.rhs_attr);
+        if (lhs == nullptr || rhs == nullptr ||
+            lhs->type != mg::ValueType::kString ||
+            rhs->type != mg::ValueType::kString) {
+          return false;
+        }
+        const auto ri = emb[pred.node], rj = emb[pred.rhs_node];
+        if (!AttributeValid(*lhs, ri) || !AttributeValid(*rhs, rj)) return false;
+        const auto lhs_string = mg::GetString(*lhs, ri);
+        const auto rhs_string = mg::GetString(*rhs, rj);
+        const std::string_view lhs_view =
+            lhs_string.len == 0
+                ? std::string_view{}
+                : std::string_view(lhs_string.data, lhs_string.len);
+        const std::string_view rhs_view =
+            rhs_string.len == 0
+                ? std::string_view{}
+                : std::string_view(rhs_string.data, rhs_string.len);
+        if (!EvalCmp(pred.op, Jaccard(lhs_view, rhs_view), pred.threshold)) {
           return false;
         }
         break;

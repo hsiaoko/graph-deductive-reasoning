@@ -73,6 +73,7 @@ AttrValue ParseValue(const YAML::Node& node) {
 // Tolerant predicate parser: an explicit `kind` wins; otherwise the kind is
 // inferred from the keys present (GraphRAG-style duck typing):
 //   model            -> ml
+//   method+lhs+rhs   -> similarity
 //   src+dst (+label) -> edge
 //   lhs+rhs          -> var
 //   value            -> const
@@ -86,6 +87,8 @@ Predicate ParsePredicate(const YAML::Node& node, const LabelDict& dict,
     kind = ParsePredKind(node["kind"].as<std::string>());
   } else if (node["model"]) {
     kind = PredKind::kMl;
+  } else if (node["method"] && node["lhs"] && node["rhs"]) {
+    kind = PredKind::kSimilarity;
   } else if (node["src"] && node["dst"]) {
     kind = PredKind::kEdge;
   } else if (node["lhs"] && node["rhs"]) {
@@ -113,12 +116,26 @@ Predicate ParsePredicate(const YAML::Node& node, const LabelDict& dict,
       }
       break;
     }
-    case PredKind::kVar: {
+    case PredKind::kVar:
+    case PredKind::kSimilarity: {
+      if (kind == PredKind::kSimilarity && !node["method"]) {
+        Fail(where, "similarity predicate requires 'method'");
+      }
+      if (kind == PredKind::kSimilarity &&
+          (!node["op"] || !node["threshold"])) {
+        Fail(where,
+             "similarity predicate requires explicit 'op' and 'threshold'");
+      }
       p.node = ReadNodeRef(node["lhs"], where);
       p.attr = node["lhs"]["attr"].as<std::string>();
       p.rhs_node = ReadNodeRef(node["rhs"], where);
       p.rhs_attr = node["rhs"]["attr"].as<std::string>();
       p.op = ParseCmpOp(node["op"] ? node["op"].as<std::string>() : "==");
+      if (kind == PredKind::kSimilarity) {
+        p.similarity_method =
+            ParseSimilarityMethod(node["method"].as<std::string>());
+        p.threshold = node["threshold"].as<double>();
+      }
       break;
     }
     case PredKind::kEdge: {
@@ -293,6 +310,9 @@ GARule ParseRuleNode(const YAML::Node& r) {
       case PredKind::kVar:
         rule.pivot = {p0.node, p0.rhs_node};
         break;
+      case PredKind::kSimilarity:
+        Fail("consequent",
+             "similarity predicate is only allowed in the antecedent");
       case PredKind::kEdge:
         rule.pivot = {p0.src, p0.dst};
         break;

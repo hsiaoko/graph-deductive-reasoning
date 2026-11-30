@@ -1,0 +1,25 @@
+rule:
+  id: candidate_000033
+  name: /location/location/contains(x0,x1) ∧ /base/aareas/schema/administrative_area/administrative_parent(x2,x3) → /location/location/contains(x0,x3)
+  labels:
+    /base/aareas/schema/administrative_area/administrative_parent: 62
+    /location/location/contains: 15
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /location/location/contains
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

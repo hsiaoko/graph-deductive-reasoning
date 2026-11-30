@@ -129,7 +129,8 @@ std::vector<char> BaseAnchoredPredicates(const DependencyGraph& dg,
     const std::string& name = dg.table().Name(p);
     const auto it = rel_by_name.find(name);
     if (it == rel_by_name.end()) {
-      anchored[p] = 1;  // attribute/ML precondition: reads data directly
+      // Attribute/ML/similarity precondition: reads data directly.
+      anchored[p] = 1;
     } else {
       anchored[p] = g.RelationPairs(it->second).empty() ? 0 : 1;
     }
@@ -159,7 +160,7 @@ void DependencyGraph::Build(const std::vector<gar::GARule>& rules,
       add_arc(table->Intern(LabelNameOf(static_cast<LabelID>(r.edge_labels[e]), r)),
               p, i);
     }
-    // Antecedent predicates (const/var/exists/edge/ml).
+    // Antecedent predicates (const/var/exists/edge/ml/similarity).
     for (const auto& pred : r.antecedent) {
       add_arc(table->Intern(PredicateIdOf(pred, r)), p, i);
     }

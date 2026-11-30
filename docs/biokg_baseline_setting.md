@@ -39,7 +39,7 @@ Layers: **engine** (`--search-direction`) / **schedule** (`--star-order`) /
 | Random | forward | goal | **random** (softmax, heap) | exact | — |
 | Learned | forward | goal | **learned** (relevance) | exact | `--relevance-model model_cos_rank_h4/relevance.meta --learned-handcrafted-weight 0 --learned-relevance-weight 1` |
 | LearnedStar | forward | **learned** | deterministic | exact | `--star-order-model star_order.model` |
-| AdaDeduce | **hybrid** (backward+fallback) | goal | deterministic | exact | `--backward-max-calls 100000 --backward-max-depth 256` |
+| HybridDirection | **hybrid** (backward+fallback) | goal | deterministic | exact | `--backward-max-calls 100000 --backward-max-depth 256` |
 
 Notes:
 - `Random` uses `--policy random` = RandomizedPolicy (softmax, Gumbel-max, heap
@@ -47,7 +47,7 @@ Notes:
   selection-machinery artifact, not a strategy effect).
 - `LearnedStar` is a schedule-layer selector (goal-level logistic on cone_size +
   log1p degree choosing goal/input order), pure forward, no backward.
-- `AdaDeduce` = hybrid executor (backward-first, forward fallback). On BioKG
+- `HybridDirection` = hybrid executor (backward-first, forward fallback). On BioKG
   backward solves all 50 goals in single-digit facts.
 
 ## 4. Common run flags
@@ -83,7 +83,9 @@ Notes:
 |---|---|---|
 | Chase | all 720 rules to fixpoint | (full closure) |
 | GoalChase | goal-cone rules to fixpoint (`--mode chase --goal`) | cone closure |
-| DepOnly | cone chase + early-stop (`--mode dep-only`) | 580.89s / 22.4M |
+| Legacy DepOnly | former cone chase + early-stop | 580.89s / 22.4M |
+
+The legacy row is historical. The current `DepOnly-Chase` baseline runs the selected cone or full program to a fixpoint without goal early stop. Do not compare the legacy total as if it used the current definition.
 
 ## 8. Prior measured results (informal, to be re-confirmed by this run)
 
@@ -93,7 +95,7 @@ Notes:
 | noScoring | ≈16.94M | ±0.03% | weight no-op |
 | Learned (relevance) | 16,188,598 | −4.4% | round1 −50%, wall +36% |
 | LearnedStar | 15,898,508 | −6.2% | ≈ input order; oracle −16.9% |
-| AdaDeduce (backward) | 194 | ~−99.99% | 50/50 hit, mean 4 facts |
+| HybridDirection (backward) | 194 | ~−99.99% | 50/50 hit, mean 4 facts |
 | Random | pending | — | this run |
 
 ## 9. Open items before run

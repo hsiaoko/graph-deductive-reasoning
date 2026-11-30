@@ -1,0 +1,27 @@
+rule:
+  id: candidate_000082
+  name: /location/hud_county_place/place^-1(x0,x1) ∧ /location/hud_county_place/county(x2,x3) → /location/capital_of_administrative_division/capital_of./location/administrative_division_capital_relationship/administrative_division(x0,x3)
+  labels:
+    ? /location/capital_of_administrative_division/capital_of./location/administrative_division_capital_relationship/administrative_division
+    : 194
+    /location/hud_county_place/county: 111
+    /location/hud_county_place/place^-1: 293
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /location/capital_of_administrative_division/capital_of./location/administrative_division_capital_relationship/administrative_division
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

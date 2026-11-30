@@ -29,6 +29,7 @@ struct ScoredMotif {
   Motif motif;
   double rel_fam = 0.0;   // goal relevance: gamma^d(p0)
   double rel_evd = 0.0;   // exact witnessed share or paper HDC estimate
+  double evidence_norm = 0.0;  // Dense HDC premise-bundle norm for upper bounds.
   double rel = 0.0;       // relevance plus optional experimental confidence
   double dcost = 0.0;     // estimated application cost, unwitnessed premises
   double price = 0.0;     // completion-price lower bound w0 + d(p0) (§3.4)

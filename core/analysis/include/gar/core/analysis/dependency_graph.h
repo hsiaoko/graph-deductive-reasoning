@@ -2,7 +2,8 @@
 
 // DependencyGraph: predicate-level dependency graph of a rule set (paper
 // BuildDG, Appendix H). q -> p iff some rule derives p using q (pattern
-// edge, attribute/ML precondition, anything). NOT a DAG in general —
+// edge, attribute/ML/similarity precondition, anything). NOT a DAG in
+// general —
 // recursive rules form cycles; d(.) via backward BFS handles them, and SCC
 // condensation is exposed as a first-class analysis result.
 //

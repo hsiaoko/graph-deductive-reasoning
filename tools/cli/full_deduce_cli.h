@@ -157,7 +157,7 @@ inline FullDeduceInputs LoadFullDeduceInputs(const FullDeduceArgs& args,
 
   in.attrs = gar::core::graph::LoadVertexAttributes(args.csr_dir);
   std::cerr << "[" << log_tag << "] " << in.attrs.columns.size()
-            << " numeric attribute columns\n";
+            << " attribute columns\n";
   in.ml_models = LoadMlModelRegistry(args.ml_config);
   return in;
 }

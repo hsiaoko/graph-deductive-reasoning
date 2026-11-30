@@ -1,0 +1,26 @@
+rule:
+  id: candidate_000059
+  name: /education/educational_institution/campuses^-1(x0,x1) ∧ /business/business_operation/operating_income./measurement_unit/dated_money_value/currency(x2,x3) → /organization/endowed_organization/endowment./measurement_unit/dated_money_value/currency(x0,x3)
+  labels:
+    /organization/endowed_organization/endowment./measurement_unit/dated_money_value/currency: 108
+    /business/business_operation/operating_income./measurement_unit/dated_money_value/currency: 213
+    /education/educational_institution/campuses^-1: 383
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /organization/endowed_organization/endowment./measurement_unit/dated_money_value/currency
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

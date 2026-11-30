@@ -25,11 +25,11 @@ struct FailureInfo {
 // Re-evaluates the antecedent per predicate, in order (EvalAntecedent
 // short-circuits the same way), to find the blocking precondition of a
 // failed application: an edge predicate is DYNAMIC iff some rule derives
-// its (base) relation (dependency-graph in-degree > 0); attribute/ML
-// preconditions are STATIC (they read G only, and G never changes).
-// Whether a rule predicate is DYNAMIC: an edge predicate whose base
-// relation some rule derives (dependency-graph in-degree > 0). Attr/ML
-// predicates read G only and are static. Shared by the executors' failure
+// its (base) relation (dependency-graph in-degree > 0);
+// attribute/ML/similarity preconditions are STATIC (they read G only, and G
+// never changes). Whether a rule predicate is DYNAMIC: an edge predicate whose
+// base relation some rule derives (dependency-graph in-degree > 0).
+// Attr/ML/similarity predicates read G only and are static. Shared by the executors' failure
 // classification (ClassifyFailure) and the fixpoint executor's
 // precondition cache — one definition, no logic fork.
 inline bool IsDynamicPredicate(const gar::Predicate& pred,

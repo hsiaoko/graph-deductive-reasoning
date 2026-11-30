@@ -4,7 +4,7 @@ This document describes the current implementation, its state ownership, and the
 
 ## Design invariants
 
-1. **One symbolic deduction semantics.** Every agent variant uses the same executor, exact predicate checks, and fact derivation path.
+1. **One symbolic deduction semantics.** Every agent variant uses exact predicate checks and the same fact semantics. Search directions may use different executors.
 2. **Policies only order work.** A policy, value model, or LLM cannot create a rule, bypass a precondition, or write a fact directly.
 3. **Chase and agent are siblings.** The agent library does not depend on Chase. Closure validation is composed by the application layer.
 4. **Immutable inputs are shared.** A goal owns its derived delta, tombstones, working sets, and policy state.
@@ -102,9 +102,89 @@ For each run it:
 
 The implementation is in `core/engine/agent/include/gar/core/agent/reasoning_agent.h`.
 
+## Configuration axes
+
+An experiment configuration has several axes. A short method name must not hide the selected axis values.
+
+| Axis | Values | Responsibility |
+|---|---|---|
+| Mode | `chase`, `dep-only`, `agent`, `agent-batch` | Select the reasoning task |
+| Search direction | `forward`, `backward`, `hybrid`, `bidirectional`, `learned-strategy` | Select the executor and proof-search strategy |
+| Policy | `deterministic`, `random`, `uniform-random`, `hybrid`, `jev`, `learned`, `adaptive`, `replay` | Select ready actions |
+| Scorer | `exact`, `hdc`, `hdc-bit`, `null` | Compute candidate scores and symbolic admissibility |
+| Match engine | `cpu`, `gpu` | Select the pattern-matching backend |
+| Star order | `input`, `goal`, `learned` | Order rule-star expansion |
+| Guide or model | relevance model, proof-star model, initial LLM guide, PaperGuide | Supply optional learned or model-based guidance |
+
+The axes have compatibility constraints. Learned and adaptive policies require the exact scorer. Adaptive also requires an initial LLM guide. The current learned policy supports forward and backward directions, while adaptive supports forward only.
+
+A scorer is a replaceable component inside the agent decision path. It is not an independent reasoning algorithm.
+
+```text
+rule + grounded motif + graph state + goal
+                  |
+                  v
+                Scorer
+                  |
+        ScoredMotif and admissibility
+                  |
+                  v
+                 Policy
+                  |
+          selected ActionRecord
+                  |
+                  v
+                Executor
+```
+
+The scorer computes the ranking fields. The policy decides how to use them. The executor performs matching, exact predicate evaluation, and derivation. Neither the scorer nor the policy can create a fact directly.
+
+`DeterministicPolicy` uses the exact scorer by default. Its score is:
+
+```text
+total = alpha * relevance + beta * evidence - cost_weight * residual_cost
+```
+
+With the null scorer, every total is zero. Deterministic selection then breaks ties by candidate order. This configuration is an agent ablation, not a separate fixed-order Chase engine.
+
+## Reasoning modes and termination
+
+### Chase and GoalChase
+
+`chase` without a goal runs all input rules to a fixpoint or an explicit resource cap. Each round matches the current graph, evaluates predicates, merges new facts, and starts the next round only if the graph changed.
+
+`chase --goal G` restricts the input to the goal dependency cone before running the same Chase loop. This is GoalChase cone-restricted closure. On CPU, a fully bound goal can also use `--goal-early-stop`, which stops after the round that derives the goal.
+
+The default Chase limits are 100 rounds, 10,000,000 derived facts, and 1,000,000 matches per rule. A capped result is not a full closure. Check `fixpoint`, `stopped_early`, and the cap counters in `summary.yaml`.
+
+### DepOnly
+
+DepOnly is a separate Chase baseline, not an agent policy. It uses fixed rule order, one CPU thread, and no policy scorer, learned model, ready heap, or suspended-set scheduler.
+
+Its rule selection depends on the target:
+
+- A fully free target `r(_,_)` without a target attribute uses every input rule.
+- A target with a constant or an attribute constraint uses the goal dependency cone.
+- A nonrecursive target can prune target-head derivations that violate its constants or attributes.
+- A recursive target disables target-side pruning because intermediate facts in the same predicate family may be required by a proof.
+
+DepOnly does not stop when it derives a goal. It runs to a fixpoint by default. Explicit `--max-rounds`, `--max-derivations`, and `--max-matches` options still impose caps. Results from the former goal-stopped or capped DepOnly implementation must not be reported as results for this definition.
+
+### Agent
+
+`agent` runs one goal with the configured executor, policy, scorer, and match backend. Forward AdaDeduce can terminate at the goal, the logical budget, a wall limit, candidate exhaustion, a candidate cap, or a fixpoint. `--enumerate-open` continues after a goal-conforming derivation so that an open relation can produce more than one fact.
+
+The backward executor searches from a fully bound goal and uses its depth, call, and wall limits. It does not use the forward agent's logical `--budget`. Hybrid and bidirectional directions contain backward phases, so their resource configuration must include those backward limits.
+
+Use forward execution for open link-prediction rules whose two head endpoints are free. The current backward executor is intended for fully bound proof goals.
+
+### Agent batch
+
+`agent-batch` runs independent goals with shared immutable inputs and a shared dependency graph. Each worker owns its derived delta, working sets, policy state, and executor state. It is a multi-goal runner, not another reasoning policy. `--batch-size` instead controls how many ready actions one goal selects at a decision point.
+
 ## AdaDeduce execution
 
-`AdaDeduceExecutor` is the paper's Algorithm 6 implementation. `DeduceSession` owns the mutable state for one goal.
+`AdaDeduceExecutor` is the paper's Algorithm 6 implementation and the forward executor. `DeduceSession` owns the mutable state for one goal. AdaDeduce is not a policy name.
 
 ### Main loop
 
@@ -116,7 +196,7 @@ The implementation is in `core/engine/agent/include/gar/core/agent/reasoning_age
 6. Derive a new head fact if every precondition holds.
 7. Suspend actions with missing dynamic preconditions or deferrable pattern edges.
 8. Propagate derived deltas to matching and waiting actions.
-9. Stop at the goal, an explicit limit, or exhaustion.
+9. Stop at the goal unless open enumeration is enabled, or stop at an explicit limit or exhaustion.
 
 ### Ready and suspended sets
 
@@ -127,7 +207,7 @@ The implementation is in `core/engine/agent/include/gar/core/agent/reasoning_age
 
 W is not a second policy queue. Revival is driven by arrived facts and producer liveness. Once all requirements of a suspended action hold, completion can derive its head without sending it through policy selection again.
 
-The ready heap uses guide priority as an optional first key and learned/handcrafted selection priority as the next key. Position or admissibility updates must preserve the existing guide value.
+The ready heap uses guide priority as an optional first key and learned or handcrafted selection priority as the next key. Position or admissibility updates must preserve the existing guide value.
 
 ### Ordered action batches
 
@@ -137,16 +217,61 @@ Batch size one retains a heap-based fast path. Action batching must not be confu
 
 ## Policy variants
 
-| Variant | Composition |
-|---|---|
-| Deterministic | Handcrafted score and deterministic maximum |
-| Random | Seeded softmax over the handcrafted score |
-| UniformRandom | Uniform random ready-motif selection that ignores every score |
-| Learned | HDC action-goal relevance model with deterministic Top-k ordering |
-| AdaDeduce | Learned policy plus an optional compiled PaperGuide |
-| AdaDeduceStar | Selected action policy plus proof-efficiency star ordering |
+| Policy | Selection rule | Requirements |
+|---|---|---|
+| `deterministic` | Select the maximum total, with deterministic tie-breaking | None |
+| `random` | Sample with seeded softmax over `total / tau` | Policy seed |
+| `uniform-random` | Sample uniformly and ignore every score | Policy seed |
+| `hybrid` | Hard-filter to admissible actions, then select the maximum total | None; no LLM call |
+| `learned` | Combine exact score and learned action-goal relevance | Exact scorer, relevance model, forward or backward |
+| `jev` | Filter admissible actions, retain the handcrafted top-k, and rank them with JEV | JEV client, goal, graph, rules, and dependency graph |
+| `adaptive` | Use deterministic fallback until an initial LLM guide activates learned selection | Exact scorer, relevance model, initial LLM guide, forward |
+| `replay` | Reproduce recorded action IDs | Replay trace; intended for debugging |
 
-`--scorer null` is a scoring ablation. It is not equivalent to DepOnly, which uses the fixed-order goal-cone Chase.
+`--search-direction hybrid` and `--policy hybrid` are unrelated settings. The first combines proof-search directions. The second filters and ranks ready actions.
+
+`JevPolicy`, `LlmStarGuide`, and `PaperGuide` are different model entry points. JevPolicy ranks actions during execution. LlmStarGuide issues at most one initial star-ranking request per goal. PaperGuide compiles one restricted action-priority guide per goal.
+
+## Scorer variants
+
+| Scorer | Score behavior |
+|---|---|
+| `exact` | Computes exact witnessed-premise evidence, symbolic relevance, residual cost, and admissibility |
+| `hdc` | Replaces action-level evidence with the dense HDC estimate while retaining symbolic relevance and exact predicate checks |
+| `hdc-node` | Restricts dense evidence to witness facts that share a node with the candidate |
+| `hdc-bit` | Uses binary fact vectors, deterministic majority-vote bundling, and packed Hamming similarity while retaining the same symbolic terms |
+| `null` | Emits zero guidance while retaining symbolic admissibility |
+
+HDC scoring exists to supply scores to a policy. It is a separate experimental axis because a fixed policy can run with exact, HDC, binary HDC, or null scores. This separation measures the scoring contribution without changing the selection rule. `hdc-node` and `hdc-bit` do not replace or alter dense `hdc`. Each backend has different evidence semantics.
+
+Deterministic dense HDC uses witness-delta upper bounds to avoid eager rescoring. The executor computes an exact score when an upper-bound candidate reaches the top of the ready heap. This preserves the argmax and the existing tie order. Other policies and `hdc-bit` retain their existing scoring paths. `scored_candidates` counts exact scores, while `upper_bound_candidates` and `upper_bound_refined` measure the lazy-selection path.
+
+`--lazy-head-known` skips score updates for candidates whose grounded conclusions already exist. `ProcessAction` only skips these candidates without changing the graph or witness. The flag is off by default. It can change ready-removal timing, tie order, and the derivation chain. `upper_skipped_head_known` and `refine_skipped_head_known` count the avoided updates. Validate this mode by goal completion and proof validity rather than byte-identical chains.
+
+`WitnessLog` maintains a node-presence bitmap and per-fact node history for observational probes. `node_gate_checks`, `node_gate_rejections`, and `node_overlap_candidates` measure overlap with all witness facts. `delta_candidates_considered` and `delta_node_hits` measure overlap with the latest witness delta. These checks do not skip dense HDC work. `hdc_full_dot_calls` counts full dense candidate evaluations.
+
+The optional `hdc-node` backend also maintains a node-to-witness-fact index. It skips upper-bound updates when a scored candidate has no node overlap with the witness delta. Affected candidates use candidate-specific delta norms, so their upper bounds still cover the node-local score. This filtering is invalid for dense `hdc`, whose unrelated random vectors can have nonzero dot products.
+
+Use names such as `Deterministic-Exact`, `Deterministic-HDC`, and `Deterministic-Null` when reporting scorer ablations. `NullScore-Agent` retains the goal cone, ready and suspended sets, exact preconditions, and incremental derivation. It is not DepOnly.
+
+Star ordering is another axis. `input` preserves rule-path order, `goal` uses dependency distance, and `learned` selects between orders with a goal-level model. Proof-star value models and LLM guides do not change the action policy's identity.
+
+## Baseline names
+
+Use the following names for the main experiment matrix.
+
+| Name | Configuration | Termination group |
+|---|---|---|
+| `Chase-Full` | `chase`, all rules, explicit engine and caps | Full closure or explicit cap |
+| `DepOnly-Chase` | `dep-only`, fixed order, one CPU thread, selected full or cone program | Full closure by default |
+| `Deterministic-Exact` | `agent`, forward, deterministic, exact | Goal, budget, cap, or fixpoint |
+| `Random-Softmax-Exact` | `agent`, forward, random, exact, recorded seed | Goal, budget, cap, or fixpoint |
+| `Learned-Relevance` | `agent`, learned, exact, recorded direction and relevance model | Direction-specific limits |
+| `JEV-Policy` | `agent`, forward, jev, exact, recorded top-k and endpoint | Goal, budget, cap, or fixpoint |
+
+Optional ablations include `UniformRandom`, `HybridPolicy`, `NullScore-Agent`, `Adaptive-Learned`, `Backward`, and `Bidirectional`. Record the full configuration tuple even when a short name is used.
+
+Report full-closure methods separately from budgeted goal-directed methods. A full-closure wall time measures shared closure computation. A capped agent wall time measures one goal under its configured limits. Neither number alone establishes a fair speed comparison between those groups.
 
 ## Matching backends
 
@@ -160,7 +285,15 @@ void CommitDerived(
     const gar::core::graph::DerivedEdge& derived);
 ```
 
-The CPU backend uses GARAgent's exact host-side matching. The GPU backend uses MatrixGraph components and GARAgent-owned dynamic GPU matching. Policy evaluation, ML predicates, R/W scheduling, and derivation remain on the host.
+| Execution path | CPU | GPU |
+|---|---|---|
+| Full Chase | GARAgent host matching and predicate evaluation | MatrixGraph `GARDeduce` matching, predicate evaluation, and head emission |
+| DepOnly | Fixed-order, single-threaded CPU Chase | Not supported |
+| Forward agent | GARAgent host matching with base and delta inputs | GARAgent CUDA matching with base and delta inputs |
+| Backward, hybrid, and bidirectional proof search | Host executor | The same host executor; only forward matching can use GPU |
+| Policy, scoring, learning, and R/W scheduling | Host | Host |
+
+The CPU `PatternMatcher` supports disconnected patterns by decomposing connected components and combining their embeddings. GPU Chase skips disconnected patterns. The GPU agent backend does not provide complete disconnected-pattern matching. The new `rule_gen` disconnected-body rules therefore require the validated CPU path.
 
 To add another backend, implement `MatchBackend` in `core/engine/agent/src` and extend the factory without changing policy or scorer code.
 
@@ -203,6 +336,21 @@ The model loader checks the feature schema, HDC dimension, HDC seed, and graph f
 ### ML predicates
 
 `MlModelRegistry` maps a model name to an exact batched evaluator. The current CLI includes a constant adapter for controlled tests. Other evaluators can be registered by a downstream application without modifying rule semantics.
+
+### Similarity predicates
+
+`kSimilarity` compares two named string attributes with an explicit method, comparison operator, and threshold. It is a deterministic precondition, not an ML model or an HDC estimate. The initial implementation supports `jaccard` over case-folded character sets. Duplicate characters are ignored. Two empty sets have similarity 1, and a missing or non-string attribute makes the predicate false.
+
+```yaml
+- kind: similarity
+  method: jaccard
+  lhs: {var: 1, attr: name}
+  rhs: {var: 3, attr: name}
+  op: ">="
+  threshold: 0.8
+```
+
+The predicate identity includes the method, both attributes, operator, and threshold. CPU Chase, backward search, and the agent share `EvalAntecedent`. GPU Chase rejects similarity predicates explicitly.
 
 ### LLM clients and guides
 

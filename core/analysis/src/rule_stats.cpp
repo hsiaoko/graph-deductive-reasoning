@@ -35,6 +35,7 @@ RuleSetStats ComputeRuleSetStats(const std::vector<gar::GARule>& rules,
         case gar::PredKind::kExists: ++st.pred_exists; break;
         case gar::PredKind::kEdge: ++st.pred_edge; break;
         case gar::PredKind::kMl: ++st.pred_ml; break;
+        case gar::PredKind::kSimilarity: ++st.pred_similarity; break;
       }
     }
   }
@@ -97,7 +98,8 @@ void PrintRuleSetStats(std::ostream& os, const RuleSetStats& st,
   print_hist("pattern edges:    ", st.pattern_edges_hist);
   os << "antecedent predicates: const=" << st.pred_const
      << " var=" << st.pred_var << " exists=" << st.pred_exists
-     << " edge=" << st.pred_edge << " ml=" << st.pred_ml << "\n";
+     << " edge=" << st.pred_edge << " ml=" << st.pred_ml
+     << " similarity=" << st.pred_similarity << "\n";
   os << "support:    min=" << st.support_min << " median="
      << st.support_median << " max=" << st.support_max << "\n";
   os << "confidence: min=" << st.confidence_min

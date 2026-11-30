@@ -8,18 +8,21 @@ All agent variants must use the same graph, frozen rules, goals, predicate seman
 
 | Name | Executor and action selection | Additional input |
 |---|---|---|
-| Chase | Full rule-set closure to a fixpoint or explicit cap | None |
-| DepOnly | Fixed-input-order, single-threaded goal-cone Chase | Dependency filter only |
-| Deterministic | AdaDeduce with `--policy deterministic --scorer exact` | None |
-| Random | AdaDeduce with `--policy random --scorer exact` | Policy seed |
-| UniformRandom | AdaDeduce with `--policy uniform-random`; ignores all scores | Policy seed |
-| Learned | AdaDeduce with `--policy learned --scorer exact` | Action-goal relevance model |
-| AdaDeduce | Learned policy with optional `--paper-guide` | Relevance model and optional real LLM guide |
-| AdaDeduceStar | Explicit action policy with proof-efficiency star ordering | Proof-star model |
+| Chase-Full | Full rule-set closure to a fixpoint or explicit cap | Engine and caps |
+| DepOnly-Chase | Fixed-order, single-threaded CPU Chase over all rules for a free target or the goal cone for a constrained target | Goal and optional target attributes |
+| Deterministic-Exact | Forward AdaDeduce with `--policy deterministic --scorer exact` | None |
+| Random-Softmax-Exact | Forward AdaDeduce with `--policy random --scorer exact` | Policy seed |
+| UniformRandom | Forward AdaDeduce with `--policy uniform-random`; ignores all scores | Policy seed |
+| Learned-Relevance | AdaDeduce with `--policy learned --scorer exact` | Direction and action-goal relevance model |
+| JEV-Policy | Forward AdaDeduce with `--policy jev` | JEV client and top-k |
+| Adaptive-Learned | Forward AdaDeduce with `--policy adaptive --scorer exact` | Relevance model and initial LLM guide |
+| ProofStar-Guided | Explicit action policy with proof-efficiency star ordering | Proof-star model |
 
-Do not substitute `--scorer null` for DepOnly. Null scoring still uses the optimized AdaDeduce executor, while DepOnly deliberately uses the fixed-order Chase path.
+AdaDeduce names the forward executor shared by these agent variants. It is not a separate action policy. `HybridDirection`, `Bidirectional`, and `Backward` name executor variants and must include their direction-specific limits.
 
-Do not silently include proof-star ordering in AdaDeduce. It is a separate extension with its own name and model.
+Do not substitute `--scorer null` for DepOnly. Null scoring still uses the AdaDeduce executor, while DepOnly uses the fixed-order Chase path and runs to a fixpoint by default.
+
+Do not silently include proof-star ordering in another variant. It is a separate extension with its own name and model. See [the architecture guide](architecture.md) for the complete configuration axes and compatibility constraints.
 
 ## Recommended workflow
 
@@ -191,7 +194,7 @@ Use one command template and change only the declared variant fields. For exampl
   --out /path/to/runs/goal-000/Learned/seed7
 ```
 
-For AdaDeduce, add the same relevance model and:
+To add a compiled PaperGuide to Learned-Relevance, use the same relevance model and add:
 
 ```text
 --paper-guide --llm-backend openai --llm-model deepseek-chat
@@ -244,6 +247,30 @@ For a batch, pass the full closure directory through `--gt`:
 ```
 
 Soundness means every reported derived fact belongs to the exact closure. It does not prove that the search explored the full closure or that every derivable goal would be hit under the same caps.
+
+## Full-closure scorer dimensions
+
+`experiments/fixpoint_policy/run_closure_hdc_dimensions.py` compares reasoning work while holding the final logical result fixed. It constructs relation-induced FB15K-237 subgraphs, freezes the executable, runs Chase as the closure reference, and requires every agent arm to terminate at `fixpoint` with the same closure. Candidate and derivation caps are set to one billion so a capped run cannot be mistaken for a completed closure.
+
+```bash
+python3 experiments/fixpoint_policy/run_closure_hdc_dimensions.py \
+  --case form_government --work .work_hdcv/closure_hdc_dimensions_v2
+python3 experiments/fixpoint_policy/run_closure_hdc_dimensions.py \
+  --case gdp_real --work .work_hdcv/closure_hdc_gdp_real
+```
+
+The arms are Deterministic-Null, five Random-Null seeds, Deterministic-Exact, DepOnly, and dense HDC at dimensions 1, 2, 4, 8, 16, 32, 64, 128, and 256. Random uses the Null scorer so its baseline measures selection order rather than another evidence model. DepOnly runs the dependency-cone closure. The report compares total wall, scoring and selection time, matches, scored candidates, suspensions, ready peaks, and peak RSS. Test-fact hits are not the primary metric. A valid result must have `closure_match=1`, `valid_fixpoint=1`, and zero candidate caps. Single-run wall differences below the measured noise floor require interleaved repetitions before reporting a speedup.
+
+## Goal-directed scorer dimensions
+
+`experiments/fixpoint_policy/run_goal_hdc_dimensions.py` measures work and wall to the first proof of a concrete goal. Goals are frozen from the 25th, 50th, 75th, and 100th percentiles of the Deterministic-Null full-closure trajectory, without consulting HDC outcomes. Agent runs omit `--enumerate-open` and stop as soon as the goal is derived.
+
+```bash
+python3 experiments/fixpoint_policy/run_goal_hdc_dimensions.py \
+  --phase run --work .work_hdcv/goal_hdc_dimensions_v3
+```
+
+The comparison uses Deterministic-Null, five Random-Null seeds, Deterministic-Exact, `dep-goal`, and dense HDC at dimensions 1, 2, 4, 8, 16, and 32. `dep-goal` is dependency-cone Chase with `--goal-early-stop`. It is distinct from `dep-only`, which deliberately disables early stop and remains a full-closure baseline. Report per-goal work-to-proof rather than only averages. Every valid agent row must have `termination=goal` and `goal_derived=true`; every valid `dep-goal` row must have `goal_hit=true`.
 
 ## Measurement protocol
 

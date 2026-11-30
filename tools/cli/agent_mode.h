@@ -46,6 +46,7 @@ struct AgentModeArgs {
   std::string strategy_model_path;
   std::uint64_t budget = 100;
   bool enumerate_open = false;
+  bool lazy_head_known = false;
   std::uint32_t batch_size = 1;
   gar::core::engine::agent::PolicyKind policy =
       gar::core::engine::agent::PolicyKind::kDeterministic;
@@ -157,8 +158,10 @@ inline gar::core::engine::agent::ScorerKind ParseScorerKind(
   if (value == "exact") return ScorerKind::kExact;
   if (value == "null") return ScorerKind::kNull;
   if (value == "hdc") return ScorerKind::kHdc;
+  if (value == "hdc-node") return ScorerKind::kHdcNode;
+  if (value == "hdc-bit") return ScorerKind::kHdcBit;
   throw std::invalid_argument("unknown --scorer: " + value +
-                              " (exact|hdc|null)");
+                              " (exact|hdc|hdc-node|hdc-bit|null)");
 }
 
 inline gar::core::engine::agent::StarOrder ParseStarOrder(
@@ -176,6 +179,7 @@ inline gar::core::engine::agent::ExecConfig MakeExecConfig(
   gar::core::engine::agent::ExecConfig config;
   config.budget = args.budget;
   config.enumerate_open = args.enumerate_open;
+  config.lazy_head_known = args.lazy_head_known;
   config.batch_size = args.batch_size;
   config.engine = args.engine;
   config.match_cap_per_rule = args.max_candidates_per_rule;
@@ -232,6 +236,8 @@ bool ParseAgentModeOption(const std::string& k, NextFn&& next,
     a->budget = std::stoull(next());
   else if (k == "--enumerate-open")
     a->enumerate_open = true;
+  else if (k == "--lazy-head-known")
+    a->lazy_head_known = true;
   else if (k == "--batch-size") {
     a->batch_size = static_cast<std::uint32_t>(std::stoul(next()));
     if (a->batch_size == 0) {
@@ -472,6 +478,16 @@ inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
       comps.scorer = std::make_unique<agent::HdcScorer>(
           args.score, comps.cost_model.get(), encoder);
       break;
+    case agent::ScorerKind::kHdcNode:
+      comps.scorer = std::make_unique<agent::HdcScorer>(
+          args.score, comps.cost_model.get(), encoder,
+          agent::HdcScorer::Backend::kNodeLocal);
+      break;
+    case agent::ScorerKind::kHdcBit:
+      comps.scorer = std::make_unique<agent::HdcScorer>(
+          args.score, comps.cost_model.get(), encoder,
+          agent::HdcScorer::Backend::kBinary);
+      break;
   }
   if (args.policy == agent::PolicyKind::kJev) {
     if (goal == nullptr || graph == nullptr || rules == nullptr) {
@@ -697,7 +713,7 @@ inline int RunAgentMode(const FullDeduceArgs& io, const AgentModeArgs& args) {
   gar::core::graph::VertexAttributes attrs =
       gar::core::graph::LoadVertexAttributes(io.csr_dir);
   std::cerr << "[gar_reason] " << attrs.columns.size()
-            << " numeric attribute columns\n";
+            << " attribute columns\n";
   auto ml_models = LoadMlModelRegistry(io.ml_config);
 
   const agent::Goal goal = ParseGoalSpec(args.goal_spec, g);
@@ -905,6 +921,24 @@ inline int RunAgentMode(const FullDeduceArgs& io, const AgentModeArgs& args) {
         << "revival_passes: " << res.stats->revival_passes << "\n"
         << "score_calls: " << res.stats->score_calls << "\n"
         << "scored_candidates: " << res.stats->scored_candidates << "\n"
+        << "stale_candidates: " << res.stats->stale_candidates << "\n"
+        << "stale_head_known: " << res.stats->stale_head_known << "\n"
+        << "stale_inadmissible: " << res.stats->stale_inadmissible << "\n"
+        << "upper_bound_candidates: " << res.stats->upper_bound_candidates
+        << "\n"
+        << "upper_skipped_head_known: "
+        << res.stats->upper_skipped_head_known << "\n"
+        << "upper_bound_refined: " << res.stats->upper_bound_refined << "\n"
+        << "refine_skipped_head_known: "
+        << res.stats->refine_skipped_head_known << "\n"
+        << "node_gate_checks: " << res.stats->node_gate_checks << "\n"
+        << "node_gate_rejections: " << res.stats->node_gate_rejections << "\n"
+        << "node_overlap_candidates: " << res.stats->node_overlap_candidates
+        << "\n"
+        << "delta_candidates_considered: "
+        << res.stats->delta_candidates_considered << "\n"
+        << "delta_node_hits: " << res.stats->delta_node_hits << "\n"
+        << "hdc_full_dot_calls: " << res.stats->hdc_full_dot_calls << "\n"
         << "search_cost: " << res.stats->search_cost << "\n"
         << "proof_cost: " << res.stats->proof_cost << "\n"
         << "prepare_wall_ms: " << res.stats->prepare_wall_ms << "\n"

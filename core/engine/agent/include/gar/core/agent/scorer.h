@@ -8,12 +8,15 @@
 
 #include <cstdint>
 #include <unordered_map>
+#include <utility>
+#include <variant>
 #include <vector>
 
 #include "gar/core/analysis/predicate_table.h"
 #include "gar/core/agent/cost_model.h"
 #include "gar/core/agent/motif.h"
 #include "gar/core/hdc/encoder.h"
+#include "gar/core/hdc/evidence.h"
 #include "gar/core/rule.h"
 
 namespace gar::core::engine {
@@ -50,18 +53,31 @@ struct ScoringContext {
 class Scorer {
  public:
   virtual ~Scorer() = default;
+  virtual void BeginGoal() const {}
   virtual void Score(const GARule& rule, const Motif& mu,
                      const ScoringContext& ctx, ScoredMotif* out) const = 0;
   // Default: serial loop (deterministic by construction).
   virtual void ScoreBatch(const std::vector<GARule>& rules,
-                          const std::vector<Motif>& mus,
+                          const std::vector<const Motif*>& mus,
                           const ScoringContext& ctx,
                           std::vector<ScoredMotif>* out) const {
     out->clear();
     out->reserve(mus.size());
-    for (const auto& mu : mus) {
+    for (const Motif* mu : mus) {
       out->emplace_back();
-      Score(rules[mu.rule], mu, ctx, &out->back());
+      Score(rules[mu->rule], *mu, ctx, &out->back());
+    }
+  }
+  virtual void ScoreValuesBatch(const std::vector<GARule>& rules,
+                                const std::vector<const Motif*>& mus,
+                                const ScoringContext& ctx,
+                                std::vector<ScoredMotif>* out) const {
+    out->clear();
+    out->reserve(mus.size());
+    for (const Motif* mu : mus) {
+      out->emplace_back();
+      Score(rules[mu->rule], *mu, ctx, &out->back());
+      out->back().motif = Motif{};
     }
   }
   // Rule-level static score (see ScoredRule): the incremental greedy's
@@ -71,12 +87,19 @@ class Scorer {
   // out->rule is NOT set (the caller knows the index).
   virtual void ScoreRule(const GARule& rule, const ScoringContext& ctx,
                          ScoredRule* out) const = 0;
-  // Whether the scorer reads the witness's HDC evidence vector (only the
-  // HDC scorer does; exact/null skip the 8192-dim bundle maintenance).
+  // Whether the scorer reads a witness HDC evidence vector. Exact/null skip
+  // bundle maintenance; each HDC backend requests only its own representation.
   virtual bool NeedsHdcWitness() const { return false; }
+  virtual bool NeedsHdcBitWitness() const { return false; }
+  virtual bool NeedsHdcNodeIndex() const { return false; }
   // Exact/null scores can be maintained through new exact-witness facts.
-  // HDC currently uses the full-rescoring path after a new distinct witness.
+  // Dense and node-local HDC can instead use witness-delta upper bounds and
+  // refine exactly only when a candidate reaches the deterministic ready heap.
   virtual bool SupportsIncrementalScoring() const { return false; }
+  virtual bool SupportsScoreUpperBounds() const { return false; }
+  virtual double ScoreUpperBound(
+      const ScoredMotif& previous, double previous_selection_priority,
+      bool previous_is_upper, double witness_delta_norm) const;
   virtual const HandcraftedConfig* handcrafted_config() const { return nullptr; }
 };
 
@@ -124,21 +147,57 @@ class NullScorer final : public Scorer {
 
 class HdcScorer final : public Scorer {
  public:
+  enum class Backend {
+    kDense,
+    kNodeLocal,
+    kBinary,
+  };
+
   HdcScorer(HandcraftedConfig cfg, const CostModel* cost_model,
-            gar::core::hdc::HdcEncoder encoder)
-      : cfg_(cfg), cost_(cost_model), enc_(encoder) {}
+            gar::core::hdc::HdcEncoder encoder,
+            Backend backend = Backend::kDense)
+      : cfg_(cfg), cost_(cost_model), enc_(encoder), backend_(backend) {}
+
+  void BeginGoal() const override { static_rule_cache_.clear(); }
 
   void Score(const GARule& rule, const Motif& mu, const ScoringContext& ctx,
              ScoredMotif* out) const override;
 
+  void ScoreValuesBatch(const std::vector<GARule>& rules,
+                        const std::vector<const Motif*>& mus,
+                        const ScoringContext& ctx,
+                        std::vector<ScoredMotif>* out) const override;
+
   void ScoreRule(const GARule& rule, const ScoringContext& ctx,
                  ScoredRule* out) const override;
 
-  bool NeedsHdcWitness() const override { return true; }
+  bool NeedsHdcWitness() const override {
+    return backend_ != Backend::kBinary;
+  }
+  bool NeedsHdcBitWitness() const override {
+    return backend_ == Backend::kBinary;
+  }
+  bool NeedsHdcNodeIndex() const override {
+    return backend_ == Backend::kNodeLocal;
+  }
+  bool SupportsScoreUpperBounds() const override {
+    return backend_ != Backend::kBinary && cfg_.beta >= 0.0 &&
+           cfg_.cost_weight >= 0.0;
+  }
+  double ScoreUpperBound(const ScoredMotif& previous,
+                         double previous_selection_priority,
+                         bool previous_is_upper,
+                         double witness_delta_norm) const override;
 
  private:
-  // Fact-vector memo key: EncodeFactDense is a pure function of (pred symbol,
-  // args, arity) under a fixed encoder; candidates repeat premise facts
+  using FactVector =
+      std::variant<gar::core::hdc::DenseVector, gar::core::hdc::Hypervector>;
+  using CandidateEvidence =
+      std::variant<gar::core::hdc::EvidenceVector,
+                   gar::core::hdc::Hypervector>;
+
+  // Fact-vector memo key: both fact encodings are pure functions of (pred
+  // symbol, args, arity) under a fixed encoder; candidates repeat premise facts
   // heavily (same predicates, overlapping constants). Equality-compared, so
   // hash collisions never alias two facts. Capped — clearing only forces
   // recomputation, never changes a score.
@@ -157,11 +216,74 @@ class HdcScorer final : public Scorer {
     }
   };
 
+  struct PreparedCandidateKey {
+    const GARule* rule;
+    std::vector<std::uint32_t> embedding;
+  };
+  struct PreparedCandidateView {
+    const GARule* rule;
+    const std::vector<std::uint32_t>& embedding;
+  };
+  struct PreparedCandidateKeyHash {
+    using is_transparent = void;
+    template <typename T>
+    std::size_t operator()(const T& k) const {
+      std::uint64_t h = MotifHash(
+          0, k.embedding.data(),
+          static_cast<std::uint32_t>(k.embedding.size()));
+      h ^= reinterpret_cast<std::uintptr_t>(k.rule) +
+           0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
+      return static_cast<std::size_t>(h ^ (h >> 31));
+    }
+  };
+  struct PreparedCandidateKeyEqual {
+    using is_transparent = void;
+    template <typename T, typename U>
+    bool operator()(const T& a, const U& b) const {
+      return a.rule == b.rule && a.embedding == b.embedding;
+    }
+  };
+  struct StaticRuleTerms {
+    double rel_fam;
+    double price;
+    RuleHead head;
+    bool admissible;
+  };
+  struct PreparedCandidate {
+    PreparedCandidate(std::vector<Fact> premises, std::uint32_t dim,
+                      Backend backend)
+        : premises(std::move(premises)),
+          evidence(
+              backend != Backend::kBinary
+                  ? CandidateEvidence(
+                        std::in_place_type<gar::core::hdc::EvidenceVector>, dim)
+                  : CandidateEvidence(
+                        std::in_place_type<gar::core::hdc::Hypervector>, dim)) {}
+    std::vector<Fact> premises;
+    CandidateEvidence evidence;
+    double norm = 0.0;
+  };
+
+  const StaticRuleTerms& GetStaticRuleTerms(const GARule& rule,
+                                            const ScoringContext& ctx) const;
+  const PreparedCandidate& PrepareCandidate(const GARule& rule, const Motif& mu,
+                                            const ScoringContext& ctx) const;
+  void ScoreImpl(const GARule& rule, const Motif& mu, const ScoringContext& ctx,
+                 bool copy_motif, ScoredMotif* out) const;
+
   HandcraftedConfig cfg_;
   const CostModel* cost_;
   gar::core::hdc::HdcEncoder enc_;
-  mutable std::unordered_map<FactVecKey, gar::core::hdc::DenseVector,
-                             FactVecKeyHash> fact_cache_;
+  Backend backend_;
+  mutable std::unordered_map<const GARule*, StaticRuleTerms> static_rule_cache_;
+  mutable std::unordered_map<FactVecKey, FactVector, FactVecKeyHash>
+      fact_cache_;
+  // Grounded premises and their bundle depend only on rule identity and the
+  // full embedding. Equality checks both fields, so hash collisions cannot
+  // alias candidates. Clearing the capped cache only forces recomputation.
+  mutable std::unordered_map<PreparedCandidateKey, PreparedCandidate,
+                             PreparedCandidateKeyHash,
+                             PreparedCandidateKeyEqual> prepared_cache_;
 };
 
 }  // namespace agent

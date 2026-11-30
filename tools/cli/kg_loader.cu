@@ -282,8 +282,8 @@ void Show(const std::string& csr_dir, VertexID print_n) {
 }
 
 // Adds vertex attribute columns (prepare_dbpedia_literals.py output:
-// meta.tsv with "name \t Int|Double \t n_rows" plus one "<name>.tsv" of
-// "vid \t value" rows per column) into <csr_dir>/vertex_attr, merging with
+// meta.tsv with "name \t Int|Double|String \t n_rows" plus one "<name>.tsv"
+// of "vid \t value" rows per column) into <csr_dir>/vertex_attr, merging with
 // any columns already there. Sparse coverage is recorded with a valid mask.
 void AddVertexAttributes(const std::string& csr_dir, const std::string& attrs_dir) {
   namespace mg_attr = sics::matrixgraph::core::data_structures;
@@ -310,6 +310,9 @@ void AddVertexAttributes(const std::string& csr_dir, const std::string& attrs_di
   std::vector<mg_attr::Attribute> cols(st.columns.begin(), st.columns.end());
   std::vector<std::unique_ptr<std::int64_t[]>> int_bufs;
   std::vector<std::unique_ptr<double[]>> dbl_bufs;
+  std::vector<std::unique_ptr<std::string[]>> string_values;
+  std::vector<std::unique_ptr<mg_attr::StringView[]>> string_views;
+  std::vector<std::unique_ptr<std::uint32_t[]>> string_offsets;
   std::vector<std::unique_ptr<std::uint8_t[]>> valid_bufs;
 
   std::string name, type;
@@ -364,6 +367,37 @@ void AddVertexAttributes(const std::string& csr_dir, const std::string& attrs_di
       attr.type = mg_attr::ValueType::kFloat64;
       attr.data = buf.get();
       dbl_bufs.push_back(std::move(buf));
+    } else if (type == "String") {
+      auto values = std::make_unique<std::string[]>(n);
+      auto views = std::make_unique<mg_attr::StringView[]>(n);
+      auto offsets = std::make_unique<std::uint32_t[]>(n + 1);
+      std::string line;
+      std::uint64_t rows = 0;
+      while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        const auto tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        const auto vid = static_cast<std::uint64_t>(
+            std::stoul(line.substr(0, tab)));
+        if (vid < n) {
+          values[vid] = line.substr(tab + 1);
+          views[vid].data = values[vid].data();
+          views[vid].len = static_cast<std::uint32_t>(values[vid].size());
+          valid[vid] = 1;
+          ++rows;
+        }
+      }
+      for (std::uint32_t i = 0; i <= n; ++i) offsets[i] = i;
+      if (rows != expect_rows) {
+        std::cerr << "[add-vertex-attrs] WARNING " << name << ": " << rows
+                  << " rows, expected " << expect_rows << "\n";
+      }
+      attr.type = mg_attr::ValueType::kString;
+      attr.data = views.get();
+      attr.offsets = offsets.get();
+      string_values.push_back(std::move(values));
+      string_views.push_back(std::move(views));
+      string_offsets.push_back(std::move(offsets));
     } else {
       throw std::runtime_error("add-vertex-attrs: unknown column type " +
                                type);

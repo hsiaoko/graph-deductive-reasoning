@@ -1,0 +1,26 @@
+rule:
+  id: candidate_000046
+  name: /location/location/adjoin_s./location/adjoining_relationship/adjoins(x0,x1) ∧ /location/administrative_division/first_level_division_of(x2,x3) → /base/biblioness/bibs_location/country(x0,x3)
+  labels:
+    /base/biblioness/bibs_location/country: 133
+    /location/administrative_division/first_level_division_of: 205
+    /location/location/adjoin_s./location/adjoining_relationship/adjoins: 58
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /base/biblioness/bibs_location/country
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

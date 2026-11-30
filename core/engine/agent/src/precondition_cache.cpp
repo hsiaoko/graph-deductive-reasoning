@@ -34,6 +34,7 @@ std::size_t GroundPreconditionKeyHash::operator()(
   h = Mix64(h, p.label);
   h = Mix64(h, HashStr(p.label_name));
   h = Mix64(h, HashStr(p.model));
+  h = Mix64(h, static_cast<std::uint64_t>(p.similarity_method));
   h = Mix64(h, p.ml_vars.size());
   std::uint64_t vb = 0;
   std::visit(
@@ -67,6 +68,7 @@ GroundPreconditionKey MakePreconditionKey(const gar::Predicate& pred,
       k.binding = {emb[pred.node], 0};
       break;
     case gar::PredKind::kVar:
+    case gar::PredKind::kSimilarity:
       k.binding = {emb[pred.node], emb[pred.rhs_node]};
       break;
     case gar::PredKind::kEdge:

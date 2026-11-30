@@ -20,8 +20,8 @@
 //     node is the lhs attribute name (attributes are data, never derived,
 //     so attribute nodes are always sources either way).
 //   * ml (M(x,y,l))  ->  the model name (e.g. "M_anom").
-// No other PredKind exists in gar::Predicate; should one be added, it gets
-// a node per its own naming spirit (see PredicateIdOf).
+//   * similarity      ->  method, both attribute names, operator and threshold;
+//                        pattern variable ids are excluded.
 
 #include <cstdint>
 #include <cstddef>

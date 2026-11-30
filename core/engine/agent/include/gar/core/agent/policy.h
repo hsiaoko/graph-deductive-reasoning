@@ -64,6 +64,10 @@ class Policy {
   // maintains current scores incrementally. Policies that need full dossiers
   // (Jev) keep the default and use Select above instead.
   virtual bool SupportsScoreView() const { return false; }
+  // Nonincremental batch selection can omit Motif copies only for policies
+  // whose SelectScores implementation is a complete selection path.
+  virtual bool SupportsScoreValues() const { return false; }
+  virtual bool SupportsScoreUpperBounds() const { return false; }
   virtual bool PrefersHighestScore() const { return false; }
   virtual double SelectionPriority(std::uint64_t action_id, double total) {
     (void)action_id;
@@ -102,6 +106,8 @@ class Policy {
 class DeterministicPolicy final : public Policy {
  public:
   bool SupportsScoreView() const override { return true; }
+  bool SupportsScoreValues() const override { return true; }
+  bool SupportsScoreUpperBounds() const override { return true; }
   bool PrefersHighestScore() const override { return true; }
 
   std::optional<std::size_t> SelectScores(

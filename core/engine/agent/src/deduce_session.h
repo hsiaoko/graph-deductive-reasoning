@@ -21,6 +21,7 @@
 #include "gar/core/agent/executor.h"
 #include "gar/core/agent/fact_encoder.h"
 #include "gar/core/agent/learning/policy_trace.h"
+#include "gar/core/hdc/evidence.h"
 #include "match_backend.h"
 #include "partial_matcher.h"
 #include "precondition_cache.h"
@@ -42,7 +43,10 @@ class DeduceSession {
         cfg_(cfg),
         kit_(kit),
         g_(state->graph()),
-        sctx_{&ctx.distances, ctx.table, witness, state} {}
+        sctx_{&ctx.distances, ctx.table, witness, state} {
+    delta_nodes_.resize((static_cast<std::size_t>(g_.num_entities()) + 63) /
+                        64);
+  }
 
   AgentResult Run();
 
@@ -137,6 +141,10 @@ class DeduceSession {
   std::vector<ActionIndex> seen_partials_;
   std::unordered_map<FactKey, std::unordered_set<std::uint64_t>, FactKeyHash>
       premise_actions_;
+  std::optional<std::uint64_t> score_values_witness_count_;
+  std::vector<std::uint64_t> score_values_pending_;
+  std::optional<gar::core::hdc::EvidenceVector> score_upper_witness_;
+  std::vector<std::uint64_t> delta_nodes_;
   std::unordered_map<std::uint32_t, std::vector<std::uint32_t>>
       complete_slot_users_;
   std::unordered_map<std::uint32_t, std::vector<std::uint32_t>>

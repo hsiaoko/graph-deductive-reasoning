@@ -75,6 +75,7 @@ add_subdirectory(core/graph)
 add_subdirectory(core/analysis)
 add_subdirectory(core/engine)
 add_subdirectory(tools/miner)
+add_subdirectory(tools/synth)
 add_subdirectory(tools/cli)
 
 # The single gar::core library: everything under core/ + tools/miner, one

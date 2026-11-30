@@ -1,0 +1,26 @@
+rule:
+  id: candidate_000062
+  name: /sports/pro_athlete/teams./sports/sports_team_roster/team^-1(x0,x1) ∧ /sports/sport/pro_athletes./sports/pro_sports_played/athlete^-1(x2,x3) → /sports/sports_team/sport(x0,x3)
+  labels:
+    /sports/sports_team/sport: 80
+    /sports/sport/pro_athletes./sports/pro_sports_played/athlete^-1: 362
+    /sports/pro_athlete/teams./sports/sports_team_roster/team^-1: 277
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: /sports/sports_team/sport
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: /ssd_data/zhuxk/graphs/KG/fb15k-237/immutable_csr
+    miner: candidate-chain-v1

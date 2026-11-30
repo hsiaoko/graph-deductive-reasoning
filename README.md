@@ -240,6 +240,8 @@ Attribute mining is available through `mine_predicates` after numeric vertex att
 
 ## Reasoning modes
 
+See [the architecture guide](docs/architecture.md) for configuration axes, baseline definitions, termination conditions, and backend support.
+
 | Mode | Purpose | Backend |
 |---|---|---|
 | `chase` | Compute the full closure, optionally with resource caps | CPU or GPU |
@@ -272,7 +274,7 @@ Reaching a resource cap is not the same as reaching a fixpoint. Always inspect `
   --out /tmp/garagent-dep-only
 ```
 
-DepOnly uses only dependency-cone filtering and the fixed-order CPU Chase. It does not use policy scoring, learned models, the ready heap, or the agent's suspended-set scheduler.
+DepOnly uses fixed-order, single-threaded CPU Chase without policy scoring, learned models, the ready heap, or the agent's suspended-set scheduler. A fully free target uses all input rules. A target with constant or attribute constraints uses the goal cone and, for nonrecursive targets, target-side filtering. DepOnly runs to a fixpoint by default and does not stop when it derives the goal.
 
 ### Deterministic and Random agents
 

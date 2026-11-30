@@ -42,6 +42,8 @@ enum class ScorerKind {
   kExact,
   kNull,
   kHdc,
+  kHdcNode,
+  kHdcBit,
 };
 
 enum class StarOrder {
@@ -92,6 +94,8 @@ inline const char* ScorerName(ScorerKind scorer) {
     case ScorerKind::kExact: return "exact";
     case ScorerKind::kNull: return "null";
     case ScorerKind::kHdc: return "hdc";
+    case ScorerKind::kHdcNode: return "hdc-node";
+    case ScorerKind::kHdcBit: return "hdc-bit";
   }
   return "unknown";
 }

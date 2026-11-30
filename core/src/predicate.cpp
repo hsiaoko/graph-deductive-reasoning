@@ -11,6 +11,7 @@ const char* ToString(PredKind kind) {
     case PredKind::kEdge: return "edge";
     case PredKind::kExists: return "exists";
     case PredKind::kMl: return "ml";
+    case PredKind::kSimilarity: return "similarity";
   }
   return "?";
 }
@@ -21,7 +22,20 @@ PredKind ParsePredKind(const std::string& s) {
   if (s == "edge") return PredKind::kEdge;
   if (s == "exists") return PredKind::kExists;
   if (s == "ml") return PredKind::kMl;
+  if (s == "similarity") return PredKind::kSimilarity;
   throw std::invalid_argument("unknown predicate kind: " + s);
+}
+
+const char* ToString(SimilarityMethod method) {
+  switch (method) {
+    case SimilarityMethod::kJaccard: return "jaccard";
+  }
+  return "?";
+}
+
+SimilarityMethod ParseSimilarityMethod(const std::string& s) {
+  if (s == "jaccard") return SimilarityMethod::kJaccard;
+  throw std::invalid_argument("unknown similarity method: " + s);
 }
 
 const char* ToString(CmpOp op) {
@@ -62,6 +76,10 @@ bool Predicate::operator==(const Predicate& o) const {
     case PredKind::kMl:
       return model == o.model && ml_vars == o.ml_vars && label == o.label &&
              threshold == o.threshold;
+    case PredKind::kSimilarity:
+      return node == o.node && attr == o.attr && rhs_node == o.rhs_node &&
+             rhs_attr == o.rhs_attr && op == o.op && threshold == o.threshold &&
+             similarity_method == o.similarity_method;
   }
   return false;
 }
@@ -102,6 +120,11 @@ std::ostream& operator<<(std::ostream& os, const Predicate& p) {
         os << "x" << p.ml_vars[i];
       }
       os << ", " << p.label_name << ", >=" << p.threshold << ")";
+      break;
+    case PredKind::kSimilarity:
+      os << ToString(p.similarity_method) << "(x" << p.node << '.' << p.attr
+         << ", x" << p.rhs_node << '.' << p.rhs_attr << ") " << ToString(p.op)
+         << ' ' << p.threshold;
       break;
   }
   return os;

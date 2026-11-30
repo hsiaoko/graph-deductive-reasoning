@@ -1,6 +1,9 @@
 #include "gar/core/analysis/predicate_table.h"
 
 #include <algorithm>
+#include <iomanip>
+#include <limits>
+#include <sstream>
 
 namespace gar::core::analysis {
 
@@ -60,6 +63,15 @@ std::string PredicateIdOf(const gar::Predicate& pred,
       return LabelNameOf(pred.label, rule);
     case gar::PredKind::kMl:
       return pred.model;
+    case gar::PredKind::kSimilarity: {
+      std::ostringstream os;
+      os << "similarity:" << gar::ToString(pred.similarity_method) << ':'
+         << pred.attr.size() << ':' << pred.attr << ':' << pred.rhs_attr.size()
+         << ':' << pred.rhs_attr << ':' << gar::ToString(pred.op) << ':'
+         << std::setprecision(std::numeric_limits<double>::max_digits10)
+         << pred.threshold;
+      return os.str();
+    }
   }
   return "<unknown>";
 }

@@ -1,5 +1,6 @@
 #include "gar/core/hdc/dense_vector.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
@@ -134,6 +135,8 @@ double DotImpl(const float* a, const float* b, std::size_t n) {
 
 DenseVector::DenseVector(std::uint32_t dim) : dim_(dim), values_(dim, 0.0f) {}
 
+void DenseVector::Clear() { std::fill(values_.begin(), values_.end(), 0.0f); }
+
 DenseVector DenseVector::FromHypervector(const Hypervector& packed) {
   DenseVector result(packed.dim());
   for (std::uint32_t i = 0; i < packed.dim(); ++i) {
@@ -155,6 +158,17 @@ void DenseVector::Scale(double factor) {
 double DenseVector::Dot(const DenseVector& other) const {
   RequireSameDim(*this, other);
   return DotImpl(values_.data(), other.values_.data(), dim_);
+}
+
+double DenseVector::DistanceNorm(const DenseVector& other) const {
+  RequireSameDim(*this, other);
+  double squared_norm = 0.0;
+  for (std::size_t i = 0; i < dim_; ++i) {
+    const double difference =
+        static_cast<double>(values_[i]) - other.values_[i];
+    squared_norm += difference * difference;
+  }
+  return std::sqrt(squared_norm);
 }
 
 double DenseVector::Norm() const { return std::sqrt(Dot(*this)); }
