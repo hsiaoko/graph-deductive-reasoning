@@ -8,7 +8,6 @@
 // recursive-goal pin suppression is part of the logical completeness contract.
 #pragma once
 
-#include <array>
 #include <chrono>
 #include <cstdint>
 #include <fstream>
@@ -43,7 +42,8 @@ class DeduceSession {
         cfg_(cfg),
         kit_(kit),
         g_(state->graph()),
-        sctx_{&ctx.distances, ctx.table, witness, state} {
+        sctx_{&ctx.distances, ctx.table, witness, state, &goal},
+        ws_(kit.policy->PrefersRelevanceFirst()) {
     delta_nodes_.resize((static_cast<std::size_t>(g_.num_entities()) + 63) /
                         64);
   }
@@ -75,9 +75,9 @@ class DeduceSession {
   bool IncrementalScores() const;
   deduce::ActionRecord& EnqueueReady(Motif mu, RuleHead head);
   void ScoreReady(deduce::ActionRecord* rec);
-  std::array<double, 11> ActionFeatures(const deduce::ActionRecord& rec) const;
   void UntrackReady(const deduce::ActionRecord& rec);
-  void RecordWitness(const Fact& fact);
+  void RecordWitness(const Fact& fact, bool premise_use = false);
+  void FlushScoreUpdates();
 
   void AddComplete(std::uint32_t pi, const std::vector<std::uint32_t>& emb);
   void AddPartialMatches(std::uint32_t pi, const deduce::DeferrableEdge& de,
@@ -141,9 +141,9 @@ class DeduceSession {
   std::vector<ActionIndex> seen_partials_;
   std::unordered_map<FactKey, std::unordered_set<std::uint64_t>, FactKeyHash>
       premise_actions_;
+  std::unordered_set<std::uint64_t> pending_score_updates_;
   std::optional<std::uint64_t> score_values_witness_count_;
   std::vector<std::uint64_t> score_values_pending_;
-  std::optional<gar::core::hdc::EvidenceVector> score_upper_witness_;
   std::vector<std::uint64_t> delta_nodes_;
   std::unordered_map<std::uint32_t, std::vector<std::uint32_t>>
       complete_slot_users_;

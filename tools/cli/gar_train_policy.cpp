@@ -243,7 +243,8 @@ std::vector<learning::VectorRelevanceExample> Vectorize(
         norm_prod > 0.0 ? action->second.Dot(goal->second) / norm_prod : 0.0;
     vectors.push_back(learning::VectorRelevanceExample{
         action->second, goal->second, example.handcrafted_score,
-        example.target, std::hash<std::string>{}(goal_key), cosine});
+        example.target, std::hash<std::string>{}(goal_key), cosine,
+        example.action_features});
   }
   return vectors;
 }
@@ -273,7 +274,8 @@ ValidationMetrics Validate(
     by_goal[key].push_back(i);
     const double error = model.Predict({&vectors[i].action, &vectors[i].goal,
                                         vectors[i].handcrafted_score,
-                                        vectors[i].cosine}) -
+                                        vectors[i].cosine,
+                                        vectors[i].action_features}) -
                          vectors[i].target;
     metrics.mse += error * error;
   }
@@ -288,7 +290,8 @@ ValidationMetrics Validate(
       const double prediction =
           model.Predict({&vectors[index].action, &vectors[index].goal,
                          vectors[index].handcrafted_score,
-                         vectors[index].cosine});
+                         vectors[index].cosine,
+                         vectors[index].action_features});
       ranked.emplace_back(prediction, vectors[index].target);
       positives += vectors[index].target > 0.0;
     }
@@ -437,11 +440,17 @@ learning::RelevanceDataset BuildValueDataset(
         continue;
       const agent::Fact consequent =
           agent::MakeEdgeFact(head.slot, embedding[head.pu], embedding[head.pv]);
-      const double f = std::stod(cols[13]);
-      const double remaining =
-          total > decision_index ? static_cast<double>(total - decision_index) : 0.0;
+      agent::ActionFeatures action_features;
+      for (std::size_t i = 0; i < action_features.size(); ++i) {
+        action_features[i] = std::stod(cols[6 + i]);
+      }
+      const double f = action_features[7];
+      const double remaining = total > decision_index
+                                   ? static_cast<double>(total - decision_index)
+                                   : 0.0;
       const double target = std::exp(-remaining / scale);
-      sink.push_back(learning::RelevanceExample{consequent, goal, f, target, decision_index});
+      sink.push_back(learning::RelevanceExample{
+          consequent, goal, f, target, decision_index, action_features});
       ++taken;
     }
     if (!validation) dataset.stats.successful_traces += taken > 0 ? 1 : 0;

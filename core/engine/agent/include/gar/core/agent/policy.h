@@ -67,8 +67,8 @@ class Policy {
   // Nonincremental batch selection can omit Motif copies only for policies
   // whose SelectScores implementation is a complete selection path.
   virtual bool SupportsScoreValues() const { return false; }
-  virtual bool SupportsScoreUpperBounds() const { return false; }
   virtual bool PrefersHighestScore() const { return false; }
+  virtual bool PrefersRelevanceFirst() const { return false; }
   virtual double SelectionPriority(std::uint64_t action_id, double total) {
     (void)action_id;
     return total;
@@ -101,36 +101,24 @@ class Policy {
   }
 };
 
-// Deterministic: argmax of the score, greedy with respect to f (§5.1);
-// ties break to the lower index (candidate order is deterministic).
+// Deterministic: lexicographic argmax of symbolic relevance, concrete goal
+// binding, then the remaining score. Within one relevance/binding level, total
+// reduces to evidence, cost, and diversity. Ties use candidate order.
 class DeterministicPolicy final : public Policy {
  public:
   bool SupportsScoreView() const override { return true; }
   bool SupportsScoreValues() const override { return true; }
-  bool SupportsScoreUpperBounds() const override { return true; }
   bool PrefersHighestScore() const override { return true; }
-
-  std::optional<std::size_t> SelectScores(
-      const std::vector<double>& totals,
-      const std::vector<char>& admissible) override {
-    (void)admissible;
-    if (totals.empty()) return std::nullopt;
-    std::size_t best = 0;
-    for (std::size_t i = 1; i < totals.size(); ++i) {
-      if (totals[i] > totals[best]) best = i;
-    }
-    return best;
-  }
+  bool PrefersRelevanceFirst() const override { return true; }
 
   std::optional<std::size_t> Select(
       const std::vector<ScoredMotif>& cands) override {
-    std::vector<double> totals;
-    std::vector<char> admissible;
-    for (const auto& c : cands) {
-      totals.push_back(c.total);
-      admissible.push_back(c.admissible);
+    if (cands.empty()) return std::nullopt;
+    std::size_t best = 0;
+    for (std::size_t i = 1; i < cands.size(); ++i) {
+      if (HigherPriority(cands[i], cands[best])) best = i;
     }
-    return SelectScores(totals, admissible);
+    return best;
   }
 
   std::vector<std::size_t> SelectBatch(
@@ -140,10 +128,19 @@ class DeterministicPolicy final : public Policy {
     for (std::size_t i = 0; i < indices.size(); ++i) indices[i] = i;
     std::stable_sort(indices.begin(), indices.end(), [&](std::size_t a,
                                                          std::size_t b) {
-      return cands[a].score->total > cands[b].score->total;
+      return HigherPriority(*cands[a].score, *cands[b].score);
     });
     indices.resize(std::min(max_actions, indices.size()));
     return indices;
+  }
+
+ private:
+  static bool HigherPriority(const ScoredMotif& a, const ScoredMotif& b) {
+    if (a.rel != b.rel) return a.rel > b.rel;
+    if (a.goal_binding != b.goal_binding) {
+      return a.goal_binding > b.goal_binding;
+    }
+    return a.total > b.total;
   }
 };
 
@@ -345,8 +342,8 @@ struct JevConfig {
 // control_overhead section).
 //
 // On any client failure (connect/timeout/parse/unmappable answer) it warns
-// once on stderr and falls back to plain argmax-total over ALL candidates
-// (exactly DeterministicPolicy's selection).
+// once on stderr and falls back to the deterministic relevance/binding/score
+// ordering over ALL candidates.
 //
 // NOTE: the agent has a single executor (AdaDeduceExecutor / Algorithm 6);
 // Jev ranks candidates inside its ready-set selection, which is the §5.1
@@ -510,6 +507,9 @@ class GuidedPolicy final : public Policy {
 
   bool SupportsScoreView() const override { return true; }
   bool PrefersHighestScore() const override { return true; }
+  bool PrefersRelevanceFirst() const override {
+    return base_->PrefersRelevanceFirst();
+  }
   double GuidePriority(const ScoredMotif& candidate) override {
     return UseGuide() ? Priority(candidate) : 0.0;
   }
@@ -569,6 +569,7 @@ class AdaptivePolicy final : public Policy {
 
   bool SupportsScoreView() const override { return true; }
   bool PrefersHighestScore() const override { return true; }
+  bool PrefersRelevanceFirst() const override;
   bool RequiresAdmissible() const override;
   double SelectionPriority(std::uint64_t action_id, double total) override;
   double SelectionPriorityForCandidate(

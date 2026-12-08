@@ -5,6 +5,7 @@ lib/
 *.a
 .baseline/
 .work_hdcv/
+data/synth_100m_1b_hdc/
 experiments/**/work_*/
 __pycache__/
 *.pyc

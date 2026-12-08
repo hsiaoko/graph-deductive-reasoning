@@ -250,23 +250,8 @@ bool DeduceSession::IncrementalScores() const {
          kit_.policy->SupportsScoreView();
 }
 
-std::array<double, 11> DeduceSession::ActionFeatures(
-    const deduce::ActionRecord& rec) const {
-  const GARule& rule = state_->rules()[rec.motif.rule];
-  return {rec.score.price,
-          static_cast<double>(rule.num_edges()),
-          std::log1p(rule.quality.support),
-          rec.score.rel_fam,
-          rec.score.rel_evd,
-          rule.quality.confidence,
-          rec.score.dcost,
-          rec.score.total,
-          rec.score.price - kit_.cost_model->RuleLowerBound(rule),
-          static_cast<double>(rec.score.premises_witnessed),
-          static_cast<double>(rec.score.premises_total)};
-}
-
 void DeduceSession::ScoreReady(deduce::ActionRecord* rec) {
+  rec->diversity_stale = false;
   auto& fx = *res_.stats;
   ++fx.node_gate_checks;
   if (witness_->IntersectsNodes(rec->motif.embedding)) {
@@ -274,7 +259,6 @@ void DeduceSession::ScoreReady(deduce::ActionRecord* rec) {
   } else {
     ++fx.node_gate_rejections;
   }
-  const bool was_upper_bound = rec->selection_is_upper_bound;
   const auto started = std::chrono::steady_clock::now();
   kit_.scorer->Score(state_->rules()[rec->motif.rule], rec->motif, sctx_,
                      &rec->score);
@@ -283,13 +267,56 @@ void DeduceSession::ScoreReady(deduce::ActionRecord* rec) {
                           .count();
   ++fx.score_calls;
   ++fx.scored_candidates;
+  // GAR_EVD_PROBE: score this candidate with BOTH exact and HDC evidence on the
+  // identical witness state, timing each, so a single run yields paired rankings
+  // (Spearman) and isolated per-candidate overhead. Logs TSV to stderr.
+  if (std::getenv("GAR_EVD_PROBE") != nullptr) {
+    const GARule& prule = state_->rules()[rec->motif.rule];
+    std::vector<Fact> premises;
+    GroundPremises(prule, rec->motif, g_, *ctx_.table, &premises);
+    const auto pe0 = std::chrono::steady_clock::now();
+    std::uint64_t hits = 0;
+    for (const Fact& p : premises) hits += witness_->Contains(p) ? 1 : 0;
+    const double exact_evd =
+        premises.empty() ? 1.0 : static_cast<double>(hits) / premises.size();
+    const auto pe1 = std::chrono::steady_clock::now();
+    gar::core::hdc::EvidenceVector bundle(ctx_.encoder.dim());
+    for (const Fact& p : premises) {
+      const std::uint64_t pred = FactPredicateSymbol(p, g_, *ctx_.table);
+      const std::uint64_t args[2] = {p.args[0], p.args[1]};
+      bundle.Witness(ctx_.encoder.EncodeFactDense(pred, args, p.arity));
+    }
+    const bool node_probe = std::string(std::getenv("GAR_EVD_PROBE")) == "node";
+    const double bundle_norm = std::sqrt(bundle.Dot(bundle));
+    const double witness_norm = witness_->HdcNorm();
+    const double hdc_evd =
+        premises.empty()
+            ? 1.0
+            : node_probe
+                  ? std::clamp(witness_->NodeLocalCosine(
+                                   bundle, bundle_norm, rec->motif.embedding),
+                               0.0, 1.0)
+                  : (bundle_norm == 0.0 || witness_norm == 0.0
+                         ? 0.0
+                         : std::clamp(bundle.Dot(witness_->hdc()) /
+                                          (bundle_norm * witness_norm),
+                                      0.0, 1.0));
+    const auto pe2 = std::chrono::steady_clock::now();
+    std::fprintf(stderr, "[evd-probe] %llu\t%zu\t%.6f\t%.6f\t%lld\t%lld\n",
+                 static_cast<unsigned long long>(rec->id), premises.size(),
+                 exact_evd, hdc_evd,
+                 static_cast<long long>(
+                     std::chrono::duration_cast<std::chrono::nanoseconds>(pe1 - pe0)
+                         .count()),
+                 static_cast<long long>(
+                     std::chrono::duration_cast<std::chrono::nanoseconds>(pe2 - pe1)
+                         .count()));
+  }
   rec->score_witness_count = witness_->Count();
   if (kit_.scorer->NeedsHdcWitness() && *rec->score_witness_count > 0 &&
       rec->score.premises_total > 0) {
     ++fx.hdc_full_dot_calls;
   }
-  rec->selection_is_upper_bound = false;
-  if (was_upper_bound) ++fx.upper_bound_refined;
   rec->selection_priority =
       kit_.policy->SelectionPriorityForCandidate(rec->id, rec->score);
   if (kit_.policy->PrefersHighestScore()) {
@@ -308,20 +335,22 @@ deduce::ActionRecord& DeduceSession::EnqueueReady(Motif mu, RuleHead head) {
     return rec;
   }
   ScoreReady(&rec);
-  std::vector<Fact> premises;
-  GroundPremises(state_->rules()[rec.motif.rule], rec.motif, g_, *ctx_.table,
-                 &premises);
-  rec.premise_keys.reserve(premises.size());
-  for (const Fact& fact : premises) rec.premise_keys.push_back(KeyOf(fact));
-  std::sort(rec.premise_keys.begin(), rec.premise_keys.end(),
-            [](const FactKey& a, const FactKey& b) {
-              return a.hi != b.hi ? a.hi < b.hi : a.lo < b.lo;
-            });
-  rec.premise_keys.erase(
-      std::unique(rec.premise_keys.begin(), rec.premise_keys.end()),
-      rec.premise_keys.end());
-  for (const FactKey& key : rec.premise_keys) {
-    premise_actions_[key].insert(rec.id);
+  if (kit_.scorer->NeedsPremiseIndex()) {
+    std::vector<Fact> premises;
+    GroundPremises(state_->rules()[rec.motif.rule], rec.motif, g_, *ctx_.table,
+                   &premises);
+    rec.premise_keys.reserve(premises.size());
+    for (const Fact& fact : premises) rec.premise_keys.push_back(KeyOf(fact));
+    std::sort(rec.premise_keys.begin(), rec.premise_keys.end(),
+              [](const FactKey& a, const FactKey& b) {
+                return a.hi != b.hi ? a.hi < b.hi : a.lo < b.lo;
+              });
+    rec.premise_keys.erase(
+        std::unique(rec.premise_keys.begin(), rec.premise_keys.end()),
+        rec.premise_keys.end());
+    for (const FactKey& key : rec.premise_keys) {
+      premise_actions_[key].insert(rec.id);
+    }
   }
   return rec;
 }
@@ -337,15 +366,34 @@ void DeduceSession::UntrackReady(const deduce::ActionRecord& rec) {
   }
 }
 
-void DeduceSession::RecordWitness(const Fact& fact) {
-  if (!witness_->WitnessFact(fact, ctx_.encoder) || !IncrementalScores()) {
+void DeduceSession::RecordWitness(const Fact& fact, bool premise_use) {
+  if (premise_use && kit_.scorer->UsesPremiseUsePenalty()) {
+    witness_->NotePremiseUse(fact);
+  }
+  const bool inserted = witness_->WitnessFact(fact, ctx_.encoder);
+  if (!IncrementalScores()) return;
+  if (!inserted &&
+      (!premise_use || !kit_.scorer->UsesPremiseUsePenalty())) {
     return;
   }
   const auto it = premise_actions_.find(KeyOf(fact));
   if (it == premise_actions_.end()) return;
   for (const std::uint64_t id : it->second) {
+    auto* rec = ws_.FindReady(id);
+    if (rec == nullptr) continue;
+    if (inserted) {
+      pending_score_updates_.insert(id);
+    } else {
+      rec->diversity_stale = true;
+    }
+  }
+}
+
+void DeduceSession::FlushScoreUpdates() {
+  for (const std::uint64_t id : pending_score_updates_) {
     if (auto* rec = ws_.FindReady(id)) ScoreReady(rec);
   }
+  pending_score_updates_.clear();
 }
 
 void DeduceSession::AddComplete(std::uint32_t pi,
@@ -820,8 +868,16 @@ gar::core::graph::DerivedEdge DeduceSession::Derive(
   std::vector<Fact> premises;
   GroundPremises(r, rec.motif, g_, *ctx_.table, &premises);
   const auto t2 = std::chrono::steady_clock::now();
-  for (const Fact& f : premises) RecordWitness(f);
+  if (kit_.scorer->UsesPremiseUsePenalty()) {
+    std::unordered_set<FactKey, FactKeyHash> unique_premises;
+    for (const Fact& f : premises) {
+      if (unique_premises.insert(KeyOf(f)).second) RecordWitness(f, true);
+    }
+  } else {
+    for (const Fact& f : premises) RecordWitness(f);
+  }
   RecordWitness(MakeEdgeFact(d.slot, d.src, d.dst));
+  FlushScoreUpdates();
   const auto t3 = std::chrono::steady_clock::now();
   AgentStep step;
   step.motif = rec.motif;
@@ -831,6 +887,7 @@ gar::core::graph::DerivedEdge DeduceSession::Derive(
   step.action_id = rec.id;
   step.handcrafted_score = rec.score.total;
   step.policy_score = IncrementalScores() ? rec.selection_priority : 0.0;
+  step.action_features = ComputeActionFeatures(r, rec.score, *kit_.cost_model);
   res_.chain.push_back(std::move(step));
   const auto t4 = std::chrono::steady_clock::now();
   ++fx.derive_events;
@@ -1065,7 +1122,7 @@ void DeduceSession::WritePolicyTrace() {
       policy_trace_->candidates.push_back(learning::CandidateSnapshot{
           index, step.action_id,
           MakeEdgeFact(derived.slot, derived.src, derived.dst),
-          step.handcrafted_score, true});
+          step.handcrafted_score, true, step.action_features});
     };
     for (std::size_t i = 0; i < res_.chain.size(); ++i) {
       if (!proof[i]) continue;
@@ -1102,7 +1159,8 @@ void DeduceSession::WriteDecisionTrace(const deduce::ActionRecord& chosen) {
       if (i != 0) decision_trace_ << ',';
       decision_trace_ << rec.motif.embedding[i];
     }
-    for (const double value : ActionFeatures(rec)) {
+    for (const double value : ComputeActionFeatures(
+             state_->rules()[rec.motif.rule], rec.score, *kit_.cost_model)) {
       decision_trace_ << '\t' << value;
     }
     decision_trace_ << '\n';
@@ -1162,16 +1220,9 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
   const bool use_score_values_heap =
       !incremental_scores && kit_.policy->SupportsScoreValues() &&
       kit_.policy->PrefersHighestScore();
-  const bool use_score_upper_bounds =
-      use_score_values_heap && kit_.policy->SupportsScoreUpperBounds() &&
-      kit_.scorer->SupportsScoreUpperBounds();
-  const bool use_node_local_scores = kit_.scorer->NeedsHdcNodeIndex();
-  double witness_delta_norm = 0.0;
   const auto collect_stale = [&](deduce::ActionRecord* rec,
                                  std::vector<deduce::ActionRecord*>* stale,
-                                 std::vector<const Motif*>* mus,
-                                 bool apply_global_delta,
-                                 bool delta_node_hit) {
+                                 std::vector<const Motif*>* mus) {
     ++fx.stale_candidates;
     ++fx.node_gate_checks;
     if (witness_->IntersectsNodes(rec->motif.embedding)) {
@@ -1185,30 +1236,6 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
     if (head_known) ++fx.stale_head_known;
     rec->score.admissible = rec->score.admissible && !head_known;
     if (!rec->score.admissible) ++fx.stale_inadmissible;
-    if (use_score_upper_bounds && rec->score_witness_count.has_value()) {
-      if (cfg_.lazy_head_known && head_known) {
-        ++fx.upper_skipped_head_known;
-        rec->selection_is_upper_bound = false;
-        return;
-      }
-      if (use_node_local_scores && apply_global_delta && !delta_node_hit) {
-        rec->score_witness_count = witness_->Count();
-        return;
-      }
-      const double delta_norm =
-          use_node_local_scores
-              ? witness_->NodeLocalDeltaNorm(rec->motif.embedding,
-                                             *rec->score_witness_count)
-              : witness_delta_norm;
-      rec->selection_priority = kit_.scorer->ScoreUpperBound(
-          rec->score, rec->selection_priority, rec->selection_is_upper_bound,
-          delta_norm);
-      rec->selection_is_upper_bound = true;
-      rec->guide_priority = kit_.policy->GuidePriority(rec->score);
-      if (use_node_local_scores) rec->score_witness_count = witness_->Count();
-      ++fx.upper_bound_candidates;
-      return;
-    }
     stale->push_back(rec);
     mus->push_back(&rec->motif);
   };
@@ -1222,10 +1249,6 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
       std::fill(delta_nodes_.begin(), delta_nodes_.end(), 0);
       witness_->MarkNodesSince(score_values_witness_count_.value_or(0),
                                &delta_nodes_);
-      if (use_score_upper_bounds && score_upper_witness_) {
-        witness_delta_norm =
-            score_upper_witness_->DistanceNorm(witness_->hdc());
-      }
       stale.reserve(ws_.ready().size());
       mus.reserve(ws_.ready().size());
       for (auto& rec : ws_.ready()) {
@@ -1234,7 +1257,7 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
         const bool delta_node_hit =
             WitnessLog::IntersectsNodes(rec.motif.embedding, delta_nodes_);
         if (delta_node_hit) ++fx.delta_node_hits;
-        collect_stale(&rec, &stale, &mus, true, delta_node_hit);
+        collect_stale(&rec, &stale, &mus);
       }
     } else {
       stale.reserve(score_values_pending_.size());
@@ -1244,7 +1267,7 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
         if (rec == nullptr || rec->score_witness_count == witness_count) {
           continue;
         }
-        collect_stale(rec, &stale, &mus, false, false);
+        collect_stale(rec, &stale, &mus);
       }
     }
     score_values_pending_.clear();
@@ -1266,7 +1289,6 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
         }
         rec.score = std::move(scored[i]);
         rec.score_witness_count = witness_count;
-        rec.selection_is_upper_bound = false;
         rec.selection_priority =
             kit_.policy->SelectionPriorityForCandidate(rec.id, rec.score);
         if (global_witness_change) {
@@ -1277,19 +1299,10 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
       }
     }
     if (global_witness_change) ws_.RebuildReadyHeap();
-    if (use_score_upper_bounds && global_witness_change &&
-        !kit_.scorer->NeedsHdcNodeIndex()) {
-      score_upper_witness_ = witness_->hdc().Clone();
-    }
   }
   if (kit_.policy->PrefersHighestScore() &&
       (incremental_scores || use_score_values_heap)) {
     while ((chosen = ws_.HighestReady()) != nullptr) {
-      if (!cfg_.lazy_head_known && use_score_upper_bounds &&
-          chosen->selection_is_upper_bound) {
-        ScoreReady(chosen);
-        continue;
-      }
       const bool head_known = state_->ContainsEdge(
           chosen->head.slot, chosen->motif.embedding.data()[chosen->head.pu],
           chosen->motif.embedding.data()[chosen->head.pv]);
@@ -1299,14 +1312,9 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
         ws_.TouchReady(chosen->id);
         continue;
       }
-      if (use_score_upper_bounds && chosen->selection_is_upper_bound) {
-        if (head_known) {
-          ++fx.refine_skipped_head_known;
-          chosen->selection_is_upper_bound = false;
-        } else {
-          ScoreReady(chosen);
-          continue;
-        }
+      if (chosen->diversity_stale) {
+        ScoreReady(chosen);
+        continue;
       }
       // A known head is removed by Run's zero-cost skip-known path. Filtering
       // it only from the heap would strand R nonempty and block later stars.
@@ -1342,7 +1350,7 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
       mus.reserve(ws_.ready().size());
       for (auto& rec : ws_.ready()) {
         if (rec.score_witness_count == witness_count) continue;
-        collect_stale(&rec, &stale, &mus, false, false);
+        collect_stale(&rec, &stale, &mus);
       }
       std::vector<ScoredMotif> scored;
       std::vector<double> totals;
@@ -1368,7 +1376,6 @@ deduce::ActionRecord* DeduceSession::SelectReady() {
           }
           rec.score = std::move(scored[i]);
           rec.score_witness_count = witness_count;
-          rec.selection_is_upper_bound = false;
         }
       }
       totals.clear();
@@ -1405,14 +1412,6 @@ AgentResult DeduceSession::Run() {
   res_.stats.emplace();
   t0_ = std::chrono::steady_clock::now();
   verify_ = std::getenv("GAR_VERIFY_DEDUCE") != nullptr;
-  if (cfg_.batch_size == 1 && !IncrementalScores() &&
-      kit_.policy->SupportsScoreValues() &&
-      kit_.policy->SupportsScoreUpperBounds() &&
-      kit_.policy->PrefersHighestScore() &&
-      kit_.scorer->SupportsScoreUpperBounds() &&
-      !kit_.scorer->NeedsHdcNodeIndex()) {
-    score_upper_witness_ = witness_->hdc().Clone();
-  }
   if (!cfg_.policy_trace_path.empty()) {
     const auto* score_config = kit_.scorer->handcrafted_config();
     if (!IncrementalScores() || score_config == nullptr) {

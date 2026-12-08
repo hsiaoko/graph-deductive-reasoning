@@ -1,0 +1,186 @@
+rule:
+  id: gar_000377
+  name: sire^-1(x0,x1) ∧ grandsire(x1,x2) → sire(x0,x2)
+  labels:
+    sire: 483
+    grandsire: 485
+    sire^-1: 1144
+  pattern:
+    nodes:
+      - id: 0
+      - id: 1
+      - id: 2
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: sire
+  quality:
+    support: 666
+    confidence: 0.54995871180842282
+    dataset: /ssd_data/zhuxk/graphs/KG/dbpedia/immutable_csr
+    miner: chain-miner-v1
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: name
+    rhs:
+      var: 2
+      attr: name
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: name
+    rhs:
+      var: 2
+      attr: zero
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: zero
+    rhs:
+      var: 2
+      attr: name
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: zero
+    rhs:
+      var: 2
+      attr: zero
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: name
+    rhs:
+      var: 0
+      attr: name
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: name
+    rhs:
+      var: 0
+      attr: zero
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: zero
+    rhs:
+      var: 0
+      attr: name
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: zero
+    rhs:
+      var: 0
+      attr: zero
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: name
+    rhs:
+      var: 2
+      attr: name
+    op: '<='
+    threshold: 1.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: name
+    rhs:
+      var: 2
+      attr: zero
+    op: '<='
+    threshold: 1.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: zero
+    rhs:
+      var: 2
+      attr: name
+    op: '<='
+    threshold: 1.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: zero
+    rhs:
+      var: 2
+      attr: zero
+    op: '<='
+    threshold: 1.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: name
+    rhs:
+      var: 0
+      attr: name
+    op: '<='
+    threshold: 1.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: name
+    rhs:
+      var: 0
+      attr: zero
+    op: '<='
+    threshold: 1.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: zero
+    rhs:
+      var: 0
+      attr: name
+    op: '<='
+    threshold: 1.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 2
+      attr: zero
+    rhs:
+      var: 0
+      attr: zero
+    op: '<='
+    threshold: 1.0

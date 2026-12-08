@@ -90,8 +90,7 @@ def train_epoch(model: NBFNet, graph: GraphTensors, train: torch.Tensor,
         triples = examples[order[start:start + batch_size]].to(graph.device)
         labels = triples[:, 3].float() if signed else None
         head, relation, tail = triples[:, :3].unbind(-1)
-        head_prediction = (torch.arange(len(triples), device=graph.device) >=
-                           len(triples) // 2)
+        head_prediction = torch.rand(len(triples), device=graph.device) < 0.5
         sources = torch.where(head_prediction, tail, head)
         relations = torch.where(head_prediction,
                                 relation + graph.num_relations // 2, relation)

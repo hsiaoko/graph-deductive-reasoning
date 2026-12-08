@@ -14,10 +14,12 @@
 #include <vector>
 
 #include "gar/core/rule_store.h"
+#include "gar/synth/dataset_generator.h"
 #include "gar/synth/rmat_generator.h"
 
 namespace {
 
+using gar::tools::synth::DatasetConfig;
 using gar::tools::synth::DirectedEdge;
 using gar::tools::synth::GeneratorConfig;
 using gar::tools::synth::RMatGraph;
@@ -26,12 +28,19 @@ using gar::tools::synth::RuleApplication;
 struct Args {
   std::filesystem::path out;
   GeneratorConfig config;
+  DatasetConfig dataset_config;
+  bool dataset = false;
+  bool audit = false;
+  bool check_unique = false;
 };
 
 void Usage(std::ostream& out) {
   out << "usage: rmat_gen --out DIR [--vertices N] [--edges N] [--seed S] "
          "[--rmat-a P] [--rmat-b P] [--rmat-c P] [--rmat-d P] "
-         "[--hdc-friendly]\n";
+         "[--hdc-friendly]\n"
+         "       rmat_gen --dataset --out DIR [--vertices N] [--edges N] "
+         "[--seed S] [--threads N] [--hdc-friendly] [--deep-forward] "
+         "[--audit] [--check-unique]\n";
 }
 
 std::uint64_t ParseUnsigned(const std::string& value,
@@ -80,21 +89,47 @@ Args ParseArgs(int argc, char** argv) {
     if (key == "--out") {
       args.out = next();
     } else if (key == "--vertices") {
-      args.config.vertex_count = ParseVertexCount(next());
+      const std::uint32_t value = ParseVertexCount(next());
+      args.config.vertex_count = value;
+      args.dataset_config.vertex_count = value;
     } else if (key == "--edges") {
-      args.config.edge_count = ParseUnsigned(next(), key);
+      const std::uint64_t value = ParseUnsigned(next(), key);
+      args.config.edge_count = value;
+      args.dataset_config.edge_count = value;
     } else if (key == "--seed") {
-      args.config.seed = ParseUnsigned(next(), key);
+      const std::uint64_t value = ParseUnsigned(next(), key);
+      args.config.seed = value;
+      args.dataset_config.seed = value;
+    } else if (key == "--threads") {
+      args.dataset_config.threads =
+          static_cast<std::uint32_t>(ParseUnsigned(next(), key));
     } else if (key == "--rmat-a") {
-      args.config.rmat.a = ParseProbability(next(), key);
+      const double value = ParseProbability(next(), key);
+      args.config.rmat.a = value;
+      args.dataset_config.rmat.a = value;
     } else if (key == "--rmat-b") {
-      args.config.rmat.b = ParseProbability(next(), key);
+      const double value = ParseProbability(next(), key);
+      args.config.rmat.b = value;
+      args.dataset_config.rmat.b = value;
     } else if (key == "--rmat-c") {
-      args.config.rmat.c = ParseProbability(next(), key);
+      const double value = ParseProbability(next(), key);
+      args.config.rmat.c = value;
+      args.dataset_config.rmat.c = value;
     } else if (key == "--rmat-d") {
-      args.config.rmat.d = ParseProbability(next(), key);
+      const double value = ParseProbability(next(), key);
+      args.config.rmat.d = value;
+      args.dataset_config.rmat.d = value;
     } else if (key == "--hdc-friendly") {
       args.config.hdc_friendly = true;
+      args.dataset_config.hdc_friendly = true;
+    } else if (key == "--deep-forward") {
+      args.dataset_config.deep_forward = true;
+    } else if (key == "--dataset") {
+      args.dataset = true;
+    } else if (key == "--audit") {
+      args.audit = true;
+    } else if (key == "--check-unique") {
+      args.check_unique = true;
     } else if (key == "--help") {
       Usage(std::cout);
       std::exit(0);
@@ -103,7 +138,15 @@ Args ParseArgs(int argc, char** argv) {
     }
   }
   if (args.out.empty()) throw std::invalid_argument("--out is required");
-  args.config.ValidateAndNormalize();
+  if (args.dataset) {
+    args.dataset_config.ValidateAndNormalize();
+  } else {
+    if (args.audit || args.check_unique || args.dataset_config.deep_forward) {
+      throw std::invalid_argument(
+          "--audit, --check-unique, and --deep-forward require --dataset");
+    }
+    args.config.ValidateAndNormalize();
+  }
   return args;
 }
 
@@ -259,7 +302,14 @@ int main(int argc, char** argv) {
   }
 
   try {
-    Generate(args);
+    if (!args.dataset) {
+      Generate(args);
+    } else if (args.audit) {
+      gar::tools::synth::AuditDataset(args.dataset_config, args.out,
+                                      args.check_unique);
+    } else {
+      gar::tools::synth::GenerateDataset(args.dataset_config, args.out);
+    }
   } catch (const std::exception& error) {
     std::cerr << "error: " << error.what() << '\n';
     return 1;

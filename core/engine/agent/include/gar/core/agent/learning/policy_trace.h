@@ -17,6 +17,7 @@ struct CandidateSnapshot {
   Fact consequent;
   double handcrafted_score = 0.0;
   bool selected = false;
+  ActionFeatures action_features{};
 };
 
 struct DerivationRecord {

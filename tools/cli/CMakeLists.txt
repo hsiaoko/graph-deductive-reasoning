@@ -121,7 +121,19 @@ project(gar_apps LANGUAGES CXX)
     target_compile_features(gar_cone_sizes PRIVATE cxx_std_20)
 
     add_executable(gar_reason gar_reason.cu)
+    add_executable(gar_reason_debug gar_reason.cu)
+    target_compile_definitions(gar_reason_debug PRIVATE GAR_DEBUG_SIGNALS=1)
+    target_link_options(gar_reason_debug PRIVATE -rdynamic)
+    target_link_libraries(gar_reason_debug PRIVATE gar::core::graph gar::core::engine::chase gar::core::engine::agent)
     target_link_libraries(gar_reason PRIVATE gar::core::graph gar::core::engine::chase gar::core::engine::agent)
+    target_compile_options(gar_reason_debug PRIVATE
+        $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-mno-avx512f,-mno-avx512bf16,-mno-amx-tile>
+    )
+    set_target_properties(gar_reason_debug PROPERTIES
+        CUDA_SEPARABLE_COMPILATION ON
+        POSITION_INDEPENDENT_CODE ON
+        CUDA_RESOLVE_DEVICE_SYMBOLS ON
+    )
     target_compile_options(gar_reason PRIVATE
         $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-mno-avx512f,-mno-avx512bf16,-mno-amx-tile>
     )

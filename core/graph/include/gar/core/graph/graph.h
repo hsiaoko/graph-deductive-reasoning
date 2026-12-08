@@ -145,6 +145,11 @@ class Graph {
     return {buf.data(), buf.size()};
   }
 
+  // Static input-graph out-degree, excluding all derived deltas.
+  [[nodiscard]] std::size_t BaseOutDegree(std::uint32_t v) const {
+    return base_->all_out_offsets[v + 1] - base_->all_out_offsets[v];
+  }
+
   // All out-edges of v across every slot, as parallel (dst, slot) slices
   // sorted by dst. Unmodified graphs read the shared base adjacency directly.
   // A Graph with a delta builds its own adjacency lazily after AddEdges, or

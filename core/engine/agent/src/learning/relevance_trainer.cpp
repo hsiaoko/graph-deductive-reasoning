@@ -14,6 +14,7 @@ namespace {
 void Zero(RelevanceModel::Parameters* parameters) {
   for (auto* values : {&parameters->action_weights, &parameters->goal_weights,
                        &parameters->score_weights, &parameters->cosine_weights,
+                       &parameters->structural_weights,
                        &parameters->hidden_bias, &parameters->output_weights}) {
     std::fill(values->begin(), values->end(), 0.0);
   }
@@ -34,6 +35,8 @@ void Update(const RelevanceModel::Parameters& gradient, double learning_rate,
   update(gradient.score_weights, learning_rate, l2, &parameters->score_weights);
   update(gradient.cosine_weights, learning_rate, l2,
          &parameters->cosine_weights);
+  update(gradient.structural_weights, learning_rate, l2,
+         &parameters->structural_weights);
   update(gradient.hidden_bias, learning_rate, 0.0, &parameters->hidden_bias);
   update(gradient.output_weights, learning_rate, l2,
          &parameters->output_weights);
@@ -62,6 +65,11 @@ RelevanceTrainingReport RelevanceTrainer::Train(
         example.target > 1.0) {
       throw std::invalid_argument("invalid vector relevance example");
     }
+    for (const double feature : example.action_features) {
+      if (!std::isfinite(feature)) {
+        throw std::invalid_argument("invalid vector relevance example");
+      }
+    }
   }
 
   RelevanceModel::Parameters gradient;
@@ -71,6 +79,8 @@ RelevanceTrainingReport RelevanceTrainer::Train(
   gradient.goal_weights.resize(matrix_size);
   gradient.score_weights.resize(model->metadata_.hidden);
   gradient.cosine_weights.resize(model->metadata_.hidden);
+  gradient.structural_weights.resize(model->metadata_.hidden *
+                                     ActionFeatures{}.size());
   gradient.hidden_bias.resize(model->metadata_.hidden);
   gradient.output_weights.resize(model->metadata_.hidden);
   std::vector<std::size_t> order(examples.size());
@@ -104,8 +114,8 @@ RelevanceTrainingReport RelevanceTrainer::Train(
     const auto accumulate = [&](std::size_t idx, double delta) {
       const auto& example = examples[idx];
       const RelevanceFeatures features{&example.action, &example.goal,
-                                       example.handcrafted_score,
-                                       example.cosine};
+                                       example.handcrafted_score, example.cosine,
+                                       example.action_features};
       const auto ev = model->Evaluate(features);
       gradient.output_bias += delta;
       for (std::size_t h = 0; h < model->metadata_.hidden; ++h) {
@@ -115,6 +125,11 @@ RelevanceTrainingReport RelevanceTrainer::Train(
         gradient.hidden_bias[h] += hd;
         gradient.score_weights[h] += hd * example.handcrafted_score;
         gradient.cosine_weights[h] += hd * example.cosine;
+        double* structural_gradient = gradient.structural_weights.data() +
+                                      h * example.action_features.size();
+        for (std::size_t i = 0; i < example.action_features.size(); ++i) {
+          structural_gradient[i] += hd * example.action_features[i];
+        }
         double* ag = gradient.action_weights.data() + h * dim;
         double* gg = gradient.goal_weights.data() + h * dim;
         const auto& av = example.action.values();
@@ -138,10 +153,12 @@ RelevanceTrainingReport RelevanceTrainer::Train(
           const auto [p, n] = pairs[i];
           const RelevanceFeatures fp{&examples[p].action, &examples[p].goal,
                                      examples[p].handcrafted_score,
-                                     examples[p].cosine};
+                                     examples[p].cosine,
+                                     examples[p].action_features};
           const RelevanceFeatures fn{&examples[n].action, &examples[n].goal,
                                      examples[n].handcrafted_score,
-                                     examples[n].cosine};
+                                     examples[n].cosine,
+                                     examples[n].action_features};
           const double margin =
               model->Evaluate(fp).logit - model->Evaluate(fn).logit;
           if (margin > 0.0) ++correct;
@@ -172,7 +189,8 @@ RelevanceTrainingReport RelevanceTrainer::Train(
         const auto& example = examples[order[position]];
         const RelevanceFeatures features{&example.action, &example.goal,
                                          example.handcrafted_score,
-                                         example.cosine};
+                                         example.cosine,
+                                         example.action_features};
         const RelevanceModel::Evaluation evaluation = model->Evaluate(features);
         const double error = evaluation.output - example.target;
         squared_error += error * error;
@@ -187,6 +205,11 @@ RelevanceTrainingReport RelevanceTrainer::Train(
           gradient.hidden_bias[h] += hidden_delta;
           gradient.score_weights[h] += hidden_delta * example.handcrafted_score;
           gradient.cosine_weights[h] += hidden_delta * example.cosine;
+          double* structural_gradient = gradient.structural_weights.data() +
+                                        h * example.action_features.size();
+          for (std::size_t i = 0; i < example.action_features.size(); ++i) {
+            structural_gradient[i] += hidden_delta * example.action_features[i];
+          }
           double* action_gradient = gradient.action_weights.data() + h * dim;
           double* goal_gradient = gradient.goal_weights.data() + h * dim;
           const auto& action = example.action.values();

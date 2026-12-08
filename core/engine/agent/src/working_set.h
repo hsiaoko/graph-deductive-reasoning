@@ -66,8 +66,8 @@ struct ActionRecord {
   // Nonincremental cache version. Nullopt marks a new action stale.
   std::optional<std::uint64_t> score_witness_count;
   double selection_priority = 0.0;  // score plus any policy perturbation
-  bool selection_is_upper_bound = false;
   double guide_priority = 0.0;      // optional first lexicographic key
+  bool diversity_stale = false;     // stale value is an upper bound
   std::vector<FactKey> premise_keys;  // exact-witness update subscriptions
 };
 
@@ -87,6 +87,9 @@ struct SuspendedAction {
 
 class WorkingSet {
  public:
+  explicit WorkingSet(bool relevance_first = false)
+      : relevance_first_(relevance_first) {}
+
   // R ops.
   ActionRecord& AddReady(Motif mu, RuleHead head);
   void RemoveReady(std::uint64_t id);
@@ -112,6 +115,8 @@ class WorkingSet {
  private:
   struct ReadyPriority {
     double guide = 0.0;
+    double relevance = 0.0;
+    double goal_binding = 0.0;
     double priority = 0.0;
     std::size_t position = 0;
     std::uint64_t id = 0;
@@ -122,6 +127,7 @@ class WorkingSet {
   std::unordered_map<std::uint64_t, std::size_t> ready_positions_;
   std::vector<ReadyPriority> ready_heap_;
   bool ready_priority_enabled_ = false;
+  bool relevance_first_ = false;
   std::vector<SuspendedAction> suspended_;
   std::unordered_map<std::uint64_t, std::size_t> suspended_positions_;
   std::unordered_map<FactKey, std::vector<std::uint64_t>, FactKeyHash>

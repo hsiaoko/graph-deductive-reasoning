@@ -28,12 +28,14 @@ struct Motif {
 struct ScoredMotif {
   Motif motif;
   double rel_fam = 0.0;   // goal relevance: gamma^d(p0)
-  double rel_evd = 0.0;   // exact witnessed share or paper HDC estimate
-  double evidence_norm = 0.0;  // Dense HDC premise-bundle norm for upper bounds.
+  double rel_evd = 0.0;   // exact witnessed share or HDC cosine estimate
   double rel = 0.0;       // relevance plus optional experimental confidence
+  double goal_binding = 0.0;  // bound goal arguments matched by the new head
   double dcost = 0.0;     // estimated application cost, unwitnessed premises
+  double premise_reuse = 0.0;  // max log-scaled prior use of a premise
+  double branch_cost = 0.0;    // max static log-scaled binding out-degree
   double price = 0.0;     // completion-price lower bound w0 + d(p0) (§3.4)
-  double total = 0.0;     // alpha*rel + beta*evidence - cost_weight*dcost
+  double total = 0.0;     // symbolic/evidence/cost score within the DG level
   bool admissible = false;  // d(p0) < inf and the grounded conclusion is new
   // Premise accounting behind rel_evd (filled by the scorers): the exact
   // counts, rendered "x/y" into the Jev state text.

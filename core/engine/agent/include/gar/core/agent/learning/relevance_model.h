@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "gar/core/agent/scorer.h"
 #include "gar/core/hdc/dense_vector.h"
 
 namespace gar::core::engine::agent::learning {
@@ -19,6 +20,7 @@ struct RelevanceFeatures {
   // the v_action . v_goal interaction on its own, so goal-instance matching
   // (which lives in this cosine) must be supplied as a feature.
   double cosine = 0.0;
+  ActionFeatures action_features{};
 };
 
 struct RelevanceModelMetadata {
@@ -46,6 +48,7 @@ class RelevanceModel {
     std::vector<double> hidden_bias;
     std::vector<double> output_weights;
     double output_bias = 0.0;
+    std::vector<double> structural_weights;
   };
 
   RelevanceModel(RelevanceModelMetadata metadata, Parameters parameters);
@@ -76,10 +79,10 @@ class RelevanceModel {
       const gar::core::hdc::DenseVector& action) const;
   [[nodiscard]] RelevanceProjection ProjectGoal(
       const gar::core::hdc::DenseVector& goal) const;
-  [[nodiscard]] double PredictProjected(const RelevanceProjection& action,
-                                        const RelevanceProjection& goal,
-                                        double handcrafted_score,
-                                        double cosine) const;
+  [[nodiscard]] double PredictProjected(
+      const RelevanceProjection& action, const RelevanceProjection& goal,
+      double handcrafted_score, double cosine,
+      const ActionFeatures& action_features) const;
 
   [[nodiscard]] const RelevanceModelMetadata& metadata() const {
     return metadata_;

@@ -26,13 +26,16 @@ std::vector<deduce::ActionRecord> DeduceSession::SelectReadyBatch() {
       kit_.scorer->Score(state_->rules()[rec->motif.rule], rec->motif, sctx_,
                          &rec->score);
       rec->score_witness_count = witness_->Count();
-      rec->selection_is_upper_bound = false;
     }
     fx.score_wall_ms += std::chrono::duration<double, std::milli>(
                             std::chrono::steady_clock::now() - started)
                             .count();
     fx.score_calls += candidates.size();
     fx.scored_candidates += candidates.size();
+  } else {
+    for (auto* rec : candidates) {
+      if (rec->diversity_stale) ScoreReady(rec);
+    }
   }
 
   std::vector<BatchCandidate> views;

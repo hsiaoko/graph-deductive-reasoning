@@ -41,6 +41,11 @@ class WitnessLog {
 
   // Adds only a new set member to HDC evidence and returns whether it was new.
   bool WitnessFact(const Fact& f, const gar::core::hdc::HdcEncoder& enc);
+  void NotePremiseUse(const Fact& f) { ++premise_use_counts_[KeyOf(f)]; }
+  [[nodiscard]] std::uint64_t PremiseUseCount(const Fact& f) const {
+    const auto it = premise_use_counts_.find(KeyOf(f));
+    return it == premise_use_counts_.end() ? 0 : it->second;
+  }
 
   [[nodiscard]] bool Contains(const Fact& f) const {
     return exact_.count(KeyOf(f)) != 0;
@@ -64,12 +69,10 @@ class WitnessLog {
   }
   void MarkNodesSince(std::uint64_t previous_witness_count,
                       std::vector<std::uint64_t>* delta_nodes) const;
-  [[nodiscard]] double NodeLocalDot(
-      const gar::core::hdc::EvidenceVector& candidate,
+  [[nodiscard]] double NodeLocalCosine(
+      const gar::core::hdc::EvidenceVector& candidate, double candidate_norm,
       const std::vector<std::uint32_t>& nodes) const;
-  [[nodiscard]] double NodeLocalDeltaNorm(
-      const std::vector<std::uint32_t>& nodes,
-      std::uint64_t previous_witness_count) const;
+  [[nodiscard]] double HdcNorm() const;
   [[nodiscard]] const gar::core::hdc::EvidenceVector& hdc() const {
     return hdc_ev_.value();
   }
@@ -84,10 +87,10 @@ class WitnessLog {
   };
 
   const gar::core::hdc::EvidenceVector& NodeLocalEvidence(
-      const std::vector<std::uint32_t>& nodes,
-      std::uint64_t previous_witness_count) const;
+      const std::vector<std::uint32_t>& nodes) const;
 
   std::unordered_set<FactKey, FactKeyHash> exact_;
+  std::unordered_map<FactKey, std::uint64_t, FactKeyHash> premise_use_counts_;
   std::vector<std::uint64_t> node_presence_;
   std::vector<WitnessNodes> node_history_;
   std::optional<gar::core::hdc::EvidenceVector> hdc_ev_;
@@ -99,6 +102,8 @@ class WitnessLog {
   mutable std::optional<gar::core::hdc::EvidenceVector> node_local_scratch_;
   std::uint32_t hdc_dim_;
   std::uint64_t count_ = 0;
+  mutable std::uint64_t hdc_norm_count_ = 0;
+  mutable double hdc_norm_ = 0.0;
   bool use_hdc_node_ = false;
   const gar::core::graph::Graph* g_;
   const gar::core::analysis::PredicateTable* table_;

@@ -54,6 +54,14 @@ bool WitnessLog::WitnessFact(const Fact& f, const gar::core::hdc::HdcEncoder& en
   return true;
 }
 
+double WitnessLog::HdcNorm() const {
+  if (hdc_norm_count_ != count_) {
+    hdc_norm_ = std::sqrt(hdc_ev_->Dot(*hdc_ev_));
+    hdc_norm_count_ = count_;
+  }
+  return hdc_norm_;
+}
+
 void WitnessLog::MarkNodesSince(std::uint64_t previous_witness_count,
                                 std::vector<std::uint64_t>* delta_nodes) const {
   for (std::uint64_t i = previous_witness_count; i < node_history_.size();
@@ -67,8 +75,7 @@ void WitnessLog::MarkNodesSince(std::uint64_t previous_witness_count,
 }
 
 const gar::core::hdc::EvidenceVector& WitnessLog::NodeLocalEvidence(
-    const std::vector<std::uint32_t>& nodes,
-    std::uint64_t previous_witness_count) const {
+    const std::vector<std::uint32_t>& nodes) const {
   gar::core::hdc::EvidenceVector& evidence = node_local_scratch_.value();
   evidence.Clear();
   ++node_local_generation_;
@@ -79,11 +86,7 @@ const gar::core::hdc::EvidenceVector& WitnessLog::NodeLocalEvidence(
   for (const std::uint32_t node : nodes) {
     const auto index = node_facts_.find(node);
     if (index == node_facts_.end()) continue;
-    const std::vector<std::uint32_t>& fact_ids = index->second;
-    auto fact = std::lower_bound(fact_ids.begin(), fact_ids.end(),
-                                 previous_witness_count);
-    for (; fact != fact_ids.end(); ++fact) {
-      const std::uint32_t id = *fact;
+    for (const std::uint32_t id : index->second) {
       if (node_local_marks_[id] == node_local_generation_) continue;
       node_local_marks_[id] = node_local_generation_;
       evidence.Witness(node_fact_vectors_[id]);
@@ -92,18 +95,13 @@ const gar::core::hdc::EvidenceVector& WitnessLog::NodeLocalEvidence(
   return evidence;
 }
 
-double WitnessLog::NodeLocalDot(
-    const gar::core::hdc::EvidenceVector& candidate,
+double WitnessLog::NodeLocalCosine(
+    const gar::core::hdc::EvidenceVector& candidate, double candidate_norm,
     const std::vector<std::uint32_t>& nodes) const {
-  return candidate.Dot(NodeLocalEvidence(nodes, 0));
-}
-
-double WitnessLog::NodeLocalDeltaNorm(
-    const std::vector<std::uint32_t>& nodes,
-    std::uint64_t previous_witness_count) const {
-  const gar::core::hdc::EvidenceVector& delta =
-      NodeLocalEvidence(nodes, previous_witness_count);
-  return std::sqrt(delta.Dot(delta));
+  const gar::core::hdc::EvidenceVector& evidence = NodeLocalEvidence(nodes);
+  const double witness_norm = std::sqrt(evidence.Dot(evidence));
+  if (candidate_norm == 0.0 || witness_norm == 0.0) return 0.0;
+  return candidate.Dot(evidence) / (candidate_norm * witness_norm);
 }
 
 }  // namespace agent

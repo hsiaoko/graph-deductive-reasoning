@@ -8,6 +8,8 @@
 // --mode agent runs policy-guided deduction (gar::core::engine::agent): a single
 //     greedy chain toward a goal fact under a budget, with pluggable
 //     policy / scorer / executor.
+// --mode agent-batch runs independent goals with one graph load. Its
+//     --policy-trace-dir DIR option writes DIR/<goal_id>/policy_trace.json.
 //
 // Usage:
 //   gar_reason --mode chase --engine cpu|gpu --csr <immutable_csr_dir>
@@ -27,6 +29,10 @@
 //              [--use-confidence]
 //              [--out <dir>] [--verify-against-closure] [--print 20]
 //
+//   gar_reason --mode agent-batch --csr <dir> --rules <root>
+//              --tasks goals.tsv --out <dir> [--workers N]
+//              [--policy-trace-dir DIR]
+//
 // Agent-mode goal arguments are entity names; '_' leaves an argument open.
 #include <chrono>
 #include <cstdint>
@@ -41,6 +47,7 @@
 
 #include "agent_batch.h"
 #include "agent_mode.h"
+#include "debug_signals.h"
 #include "full_deduce_cli.h"
 #include "gar/core/chase/cpu_chase_engine.h"
 #include "gar/core/chase/gpu_chase_engine.h"
@@ -129,7 +136,7 @@ void PrintUsage() {
          "[--verify-against-closure] [--print N]\n"
          "  gar_reason --mode agent-batch [--engine cpu|gpu] --csr <csr_dir> "
          "--rules <rules_root> --tasks goals.tsv --out <dir> "
-         "[--workers N] [--gt closure_dir]\n"
+         "[--workers N] [--gt closure_dir] [--policy-trace-dir DIR]\n"
          "    jev: [--jev-endpoint URL] [--jev-timeout-ms N] [--jev-top-k N] "
          "[--jev-sample] [--jev-mock]\n"
          "    initial guide: [--llm-guide] [--llm-mock] [--guide-strength F] "
@@ -314,7 +321,12 @@ int RunFullMode(const Args& args) {
     engine = std::make_unique<deduction::GpuChaseEngine>(in.graph, attrs);
   }
   const auto run_t0 = std::chrono::steady_clock::now();
-  const auto res = engine->Run(in.rules, chase_cfg);
+  auto res = engine->Run(in.rules, chase_cfg);
+  if (dep_only && dep_goal->args[0] && dep_goal->args[1]) {
+    const auto& pairs = in.graph.RelationPairSet(dep_goal->slot);
+    res.goal_hit = pairs.count(gar::core::graph::PackPair(
+                       *dep_goal->args[0], *dep_goal->args[1])) != 0;
+  }
   const double execution_ms = std::chrono::duration<double, std::milli>(
                                   std::chrono::steady_clock::now() - run_t0)
                                   .count();
@@ -330,6 +342,9 @@ int RunFullMode(const Args& args) {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef GAR_DEBUG_SIGNALS
+  gar_apps::InstallDebugSignalHandler();
+#endif
   try {
     const Args args = ParseArgs(argc, argv);
     if (args.mode == "agent") {

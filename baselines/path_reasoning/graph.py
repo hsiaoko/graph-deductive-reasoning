@@ -79,13 +79,14 @@ class KnowledgeGraph:
     def __init__(self, train: torch.Tensor, valid: torch.Tensor,
                  test: torch.Tensor, entity_to_id: Dict[str, int],
                  relation_to_id: Dict[str, int], observed: torch.Tensor = None,
-                 signed_train: torch.Tensor = None, test_group_ids = None,
-                 test_centers = None, test_labels = None):
+                 signed_train: torch.Tensor = None, filter_triples: torch.Tensor = None,
+                 test_group_ids = None, test_centers = None, test_labels = None):
         self.train = train.long()
         self.valid = valid.long()
         self.test = test.long()
         self.observed = None if observed is None else observed.long()
         self.signed_train = None if signed_train is None else signed_train.long()
+        self.filter_triples = None if filter_triples is None else filter_triples.long()
         self.test_group_ids = test_group_ids
         self.test_centers = test_centers
         self.test_labels = test_labels
@@ -106,7 +107,8 @@ class KnowledgeGraph:
         entity_to_id: Dict[str, int] = {}
         relation_to_id: Dict[str, int] = {}
         names = (("observed",) if (root / "observed.txt").exists() else ()) + \
-                ("train", "valid", "test")
+                ("train", "valid", "test") + \
+                (("filter",) if (root / "filter.txt").exists() else ())
         tensors = {}
         test_group_ids = None
         test_centers = None
@@ -124,7 +126,7 @@ class KnowledgeGraph:
             candidate_labels = []
             with file_path.open() as stream:
                 for line_no, line in enumerate(stream, 1):
-                    if not line or line.startswith("#"):
+                    if not line or line.startswith("# group_id\t"):
                         continue
                     fields = line.rstrip("\n").split("\t")
                     if len(fields) not in (3, 4, 6) or \
@@ -164,8 +166,8 @@ class KnowledgeGraph:
                 test_labels = candidate_labels
         return cls(tensors["train"], tensors["valid"], tensors["test"],
                    entity_to_id, relation_to_id, tensors.get("observed"),
-                   tensors.get("signed_train"), test_group_ids, test_centers,
-                   test_labels)
+                   tensors.get("signed_train"), tensors.get("filter"),
+                   test_group_ids, test_centers, test_labels)
 
     def split(self, name: str) -> torch.Tensor:
         if name not in ("train", "valid", "test"):
@@ -189,6 +191,8 @@ class KnowledgeGraph:
         splits = (self.train,) if training_only else (self.train, self.valid, self.test)
         if self.observed is not None:
             splits = (self.observed, *splits)
+        if not training_only and self.filter_triples is not None:
+            splits = (*splits, self.filter_triples)
         known: Dict[Tuple[int, int], set] = {}
         r = self.num_base_relations
         for triples in splits:

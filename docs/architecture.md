@@ -139,11 +139,20 @@ rule + grounded motif + graph state + goal
 
 The scorer computes the ranking fields. The policy decides how to use them. The executor performs matching, exact predicate evaluation, and derivation. Neither the scorer nor the policy can create a fact directly.
 
-`DeterministicPolicy` uses the exact scorer by default. Its score is:
+`DeterministicPolicy` uses the exact scorer by default. Its numeric score is:
 
 ```text
 total = alpha * relevance + beta * evidence - cost_weight * residual_cost
+        - diversity_weight * premise_reuse - branch_weight * branch_cost
 ```
+
+`branch_cost` is the maximum `log1p(BaseOutDegree(node))` over the candidate embedding. It is a static estimate of downstream fanout and is disabled by `--branch-weight 0`.
+
+`premise_reuse` is the maximum `log1p(use_count)` over the candidate's premises. `--diversity-weight 0` disables this penalty and its accounting. The penalty discourages exhausting one repeatedly reused premise family while retaining evidence as a positive reuse signal. Repeated premise uses mark affected candidates `diversity_stale` instead of rescore them immediately. Their old priorities remain upper bounds because the penalty is monotone, and heap heads are refined before selection. Batch selection refreshes every dirty candidate first.
+
+Witness events within one `Derive` are accumulated, deduplicated by candidate ID, and flushed once on the final witness state. The dense HDC witness norm is cached by witness count and shared by all candidates scored in that state.
+
+Selection is lexicographic: symbolic relevance is the primary key, concrete goal-argument binding is second, and total is the secondary score within those levels. Evidence, residual cost, and the optional repeated-premise penalty therefore refine candidates without promoting them past a strictly more relevant or better goal-bound candidate. Random and learned policies retain their own score semantics.
 
 With the null scorer, every total is zero. Deterministic selection then breaks ties by candidate order. This configuration is an agent ablation, not a separate fixed-order Chase engine.
 
@@ -207,7 +216,7 @@ Use forward execution for open link-prediction rules whose two head endpoints ar
 
 W is not a second policy queue. Revival is driven by arrived facts and producer liveness. Once all requirements of a suspended action hold, completion can derive its head without sending it through policy selection again.
 
-The ready heap uses guide priority as an optional first key and learned or handcrafted selection priority as the next key. Position or admissibility updates must preserve the existing guide value.
+The ready heap uses guide priority as an optional first key. Deterministic policies then compare relevance, concrete goal binding, and selection priority; other policies retain their own priority semantics. Position or admissibility updates must preserve the existing guide value.
 
 ### Ordered action batches
 
@@ -219,7 +228,7 @@ Batch size one retains a heap-based fast path. Action batching must not be confu
 
 | Policy | Selection rule | Requirements |
 |---|---|---|
-| `deterministic` | Select the maximum total, with deterministic tie-breaking | None |
+| `deterministic` | Select maximum relevance, goal binding, and total in that order, with deterministic tie-breaking | None |
 | `random` | Sample with seeded softmax over `total / tau` | Policy seed |
 | `uniform-random` | Sample uniformly and ignore every score | Policy seed |
 | `hybrid` | Hard-filter to admissible actions, then select the maximum total | None; no LLM call |
@@ -244,13 +253,13 @@ Batch size one retains a heap-based fast path. Action batching must not be confu
 
 HDC scoring exists to supply scores to a policy. It is a separate experimental axis because a fixed policy can run with exact, HDC, binary HDC, or null scores. This separation measures the scoring contribution without changing the selection rule. `hdc-node` and `hdc-bit` do not replace or alter dense `hdc`. Each backend has different evidence semantics.
 
-Deterministic dense HDC uses witness-delta upper bounds to avoid eager rescoring. The executor computes an exact score when an upper-bound candidate reaches the top of the ready heap. This preserves the argmax and the existing tie order. Other policies and `hdc-bit` retain their existing scoring paths. `scored_candidates` counts exact scores, while `upper_bound_candidates` and `upper_bound_refined` measure the lazy-selection path.
+Dense HDC uses cosine between the candidate premise bundle and the global witness bundle. `hdc-node` uses cosine between the candidate bundle and witness facts sharing a candidate node. Both are bounded without raw-dot saturation. They share the exact-premise subscription index and refresh on candidate creation and exact-premise events. Interference-only changes, including unrelated witness-norm changes, are not propagated. The resulting event-driven ranking is an online approximation, not a full rescoring after every witness update. The raw-dot scoring and upper-bound implementations have been removed. Exact precondition evaluation and goal completeness are unchanged.
 
-`--lazy-head-known` skips score updates for candidates whose grounded conclusions already exist. `ProcessAction` only skips these candidates without changing the graph or witness. The flag is off by default. It can change ready-removal timing, tie order, and the derivation chain. `upper_skipped_head_known` and `refine_skipped_head_known` count the avoided updates. Validate this mode by goal completion and proof validity rather than byte-identical chains.
+With `--scorer exact --beta 0 --lambda 0`, only symbolic relevance is computed. The scorer skips exact premise overlap and residual-cost work, and the executor does not build a premise subscription index for this DG-only configuration.
 
-`WitnessLog` maintains a node-presence bitmap and per-fact node history for observational probes. `node_gate_checks`, `node_gate_rejections`, and `node_overlap_candidates` measure overlap with all witness facts. `delta_candidates_considered` and `delta_node_hits` measure overlap with the latest witness delta. These checks do not skip dense HDC work. `hdc_full_dot_calls` counts full dense candidate evaluations.
+`--lazy-head-known` skips score updates for candidates whose grounded conclusions already exist. `ProcessAction` only skips these candidates without changing the graph or witness. The flag is off by default. It can change ready-removal timing, tie order, and the derivation chain. Validate this mode by goal completion and proof validity rather than byte-identical chains.
 
-The optional `hdc-node` backend also maintains a node-to-witness-fact index. It skips upper-bound updates when a scored candidate has no node overlap with the witness delta. Affected candidates use candidate-specific delta norms, so their upper bounds still cover the node-local score. This filtering is invalid for dense `hdc`, whose unrelated random vectors can have nonzero dot products.
+`WitnessLog` maintains a node-presence bitmap and per-fact node history for observational probes and node-local scoring. `node_gate_checks`, `node_gate_rejections`, and `node_overlap_candidates` measure overlap with all witness facts. `hdc_full_dot_calls` counts full dense candidate evaluations.
 
 Use names such as `Deterministic-Exact`, `Deterministic-HDC`, and `Deterministic-Null` when reporting scorer ablations. `NullScore-Agent` retains the goal cone, ready and suspended sets, exact preconditions, and incremental derivation. It is not DepOnly.
 
@@ -351,6 +360,8 @@ The model loader checks the feature schema, HDC dimension, HDC seed, and graph f
 ```
 
 The predicate identity includes the method, both attributes, operator, and threshold. CPU Chase, backward search, and the agent share `EvalAntecedent`. GPU Chase rejects similarity predicates explicitly.
+
+MatrixGraph string attributes use 64-bit byte offsets in `elem_offsets.bin` with `string_offset_width: 8` in `vertex_attr/meta.yaml`. The reader also accepts legacy 32-bit offsets. This prevents blobs larger than 4 GiB from truncating their `StringView` addresses.
 
 ### LLM clients and guides
 

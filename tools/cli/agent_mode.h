@@ -108,6 +108,8 @@ struct AgentModeArgs {
   std::uint64_t decision_sample_stride = 0;
   std::uint32_t decision_alternative_count = 0;
   std::string policy_trace_path;
+  // Batch-only root; each task appends <goal_id>/policy_trace.json.
+  std::string policy_trace_dir;
   std::uint32_t policy_trace_negative_count = 256;
   std::string replay_actions_path;
   std::vector<gar::core::engine::agent::ReplayAction> replay_actions;
@@ -263,6 +265,21 @@ bool ParseAgentModeOption(const std::string& k, NextFn&& next,
     a->score.beta = std::stod(next());
   else if (k == "--lambda")
     a->score.cost_weight = std::stod(next());
+  else if (k == "--diversity-weight") {
+    a->score.diversity_weight = std::stod(next());
+    if (!std::isfinite(a->score.diversity_weight) ||
+        a->score.diversity_weight < 0.0) {
+      throw std::invalid_argument(
+          "--diversity-weight must be finite and nonnegative");
+    }
+  }
+  else if (k == "--branch-weight") {
+    a->score.branch_weight = std::stod(next());
+    if (!std::isfinite(a->score.branch_weight) || a->score.branch_weight < 0.0) {
+      throw std::invalid_argument(
+          "--branch-weight must be finite and nonnegative");
+    }
+  }
   else if (k == "--gamma")
     a->score.gamma = std::stod(next());
   else if (k == "--predicate-prior")
@@ -364,6 +381,8 @@ bool ParseAgentModeOption(const std::string& k, NextFn&& next,
         static_cast<std::uint32_t>(std::stoul(next()));
   else if (k == "--policy-trace")
     a->policy_trace_path = next();
+  else if (k == "--policy-trace-dir")
+    a->policy_trace_dir = next();
   else if (k == "--policy-trace-negatives")
     a->policy_trace_negative_count =
         static_cast<std::uint32_t>(std::stoul(next()));
@@ -452,7 +471,8 @@ inline std::vector<gar::core::engine::agent::ReplayAction> ReadReplayActions(
 }
 
 // Builds the agent composition root from typed CLI configuration. Shared by
-// gar_reason and gar_analyze so every entry point uses identical wiring.
+// gar_reason and gar_analyze so every entry point uses identical wiring. A
+// shared relevance model must already be fingerprint-validated for `graph`.
 inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
     const AgentModeArgs& args, const gar::core::analysis::DependencyGraph* dg,
     const gar::core::engine::agent::Goal* goal = nullptr,
@@ -461,7 +481,9 @@ inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
     const std::vector<std::string>* rule_ids = nullptr,
     gar::core::engine::agent::JevPolicy** jev_out = nullptr,
     gar::core::engine::agent::LlmStarGuide** guide_out = nullptr,
-    gar::core::engine::agent::PaperGuide** paper_guide_out = nullptr) {
+    gar::core::engine::agent::PaperGuide** paper_guide_out = nullptr,
+    std::shared_ptr<gar::core::engine::agent::learning::RelevanceModel>
+        shared_relevance_model = nullptr) {
   namespace agent = gar::core::engine::agent;
   const gar::core::hdc::HdcEncoder encoder({args.hdc_dim, args.HdcSeed()});
   agent::ReasoningAgent::Components comps;
@@ -539,18 +561,25 @@ inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
     if (args.scorer != agent::ScorerKind::kExact) {
       throw std::invalid_argument("learned policies require --scorer exact");
     }
-    const bool backward_learned =
+    const bool nonforward_learned =
         args.policy == agent::PolicyKind::kLearned &&
-        args.search_direction == agent::SearchDirection::kBackward;
+        (args.search_direction == agent::SearchDirection::kBackward ||
+         args.search_direction == agent::SearchDirection::kHybrid);
     if (args.search_direction != agent::SearchDirection::kForward &&
-        !backward_learned) {
-      throw std::invalid_argument("learned policies require forward deduction");
+        !nonforward_learned) {
+      throw std::invalid_argument(
+          "learned policies require forward, backward, or hybrid deduction");
     }
-    auto model = std::make_shared<agent::learning::RelevanceModel>(
-        agent::learning::RelevanceModel::Load(args.relevance_model));
+    const bool has_shared_model = shared_relevance_model != nullptr;
+    auto model = std::move(shared_relevance_model);
+    if (model == nullptr) {
+      model = std::make_shared<agent::learning::RelevanceModel>(
+          agent::learning::RelevanceModel::Load(args.relevance_model));
+    }
     const auto& metadata = model->metadata();
     if (metadata.dim != args.hdc_dim || metadata.hdc_seed != args.HdcSeed() ||
-        metadata.graph_fingerprint != agent::GraphFingerprint(*graph)) {
+        (!has_shared_model && metadata.graph_fingerprint !=
+                                  agent::GraphFingerprint(*graph))) {
       throw std::invalid_argument(
           "relevance model does not match the graph or HDC configuration");
     }
@@ -564,7 +593,7 @@ inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
     }
     agent::FactEncoder fact_encoder(encoder, graph, &dg->table());
     auto learned = std::make_unique<agent::learning::LearnedPolicy>(
-        model.get(), fact_encoder, *goal, rules,
+        model.get(), fact_encoder, *goal, rules, comps.cost_model.get(),
         args.learned_handcrafted_weight, args.learned_relevance_weight,
         args.learned_prefilter > 0);
     if (args.policy == agent::PolicyKind::kAdaptive) {
@@ -690,6 +719,10 @@ inline std::string FormatFact(const gar::core::graph::Graph& g,
 
 inline int RunAgentMode(const FullDeduceArgs& io, const AgentModeArgs& args) {
   namespace agent = gar::core::engine::agent;
+  if (!args.policy_trace_dir.empty()) {
+    throw std::invalid_argument(
+        "--policy-trace-dir requires --mode agent-batch");
+  }
 
   // ---- load (same sources as the full mode) ----
   gar::core::graph::Graph g =
@@ -877,6 +910,8 @@ inline int RunAgentMode(const FullDeduceArgs& io, const AgentModeArgs& args) {
       << "llm_base_url: " << args.llm_base_url << "\n"
       << "llm_model: " << args.llm_model << "\n"
       << "hdc_dim: " << args.hdc_dim << "\n"
+      << "diversity_weight: " << args.score.diversity_weight << "\n"
+      << "branch_weight: " << args.score.branch_weight << "\n"
       << "relevance_model: " << args.relevance_model << "\n"
       << "learned_handcrafted_weight: " << args.learned_handcrafted_weight << "\n"
       << "learned_relevance_weight: " << args.learned_relevance_weight << "\n"
@@ -924,13 +959,6 @@ inline int RunAgentMode(const FullDeduceArgs& io, const AgentModeArgs& args) {
         << "stale_candidates: " << res.stats->stale_candidates << "\n"
         << "stale_head_known: " << res.stats->stale_head_known << "\n"
         << "stale_inadmissible: " << res.stats->stale_inadmissible << "\n"
-        << "upper_bound_candidates: " << res.stats->upper_bound_candidates
-        << "\n"
-        << "upper_skipped_head_known: "
-        << res.stats->upper_skipped_head_known << "\n"
-        << "upper_bound_refined: " << res.stats->upper_bound_refined << "\n"
-        << "refine_skipped_head_known: "
-        << res.stats->refine_skipped_head_known << "\n"
         << "node_gate_checks: " << res.stats->node_gate_checks << "\n"
         << "node_gate_rejections: " << res.stats->node_gate_rejections << "\n"
         << "node_overlap_candidates: " << res.stats->node_overlap_candidates

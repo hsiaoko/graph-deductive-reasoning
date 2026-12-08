@@ -340,6 +340,10 @@ const Policy& AdaptivePolicy::Current() const {
   return guide_ != nullptr && guide_->active() ? *guided_ : *fallback_;
 }
 
+bool AdaptivePolicy::PrefersRelevanceFirst() const {
+  return Current().PrefersRelevanceFirst();
+}
+
 bool AdaptivePolicy::RequiresAdmissible() const {
   return Current().RequiresAdmissible();
 }

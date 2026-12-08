@@ -65,7 +65,8 @@ Json ToJson(const CandidateSnapshot& candidate) {
               {"action_id", candidate.action_id},
               {"consequent", ToJson(candidate.consequent)},
               {"handcrafted_score", candidate.handcrafted_score},
-              {"selected", candidate.selected}};
+              {"selected", candidate.selected},
+              {"action_features", candidate.action_features}};
 }
 
 Json ToJson(const DerivationRecord& derivation) {
@@ -157,6 +158,21 @@ PolicyTrace ReadPolicyTrace(const std::filesystem::path& path) {
           "policy trace candidate score must be finite");
     }
     candidate.selected = value.at("selected").get<bool>();
+    if (value.contains("action_features")) {
+      const auto& features = value.at("action_features");
+      if (!features.is_array() ||
+          features.size() != candidate.action_features.size()) {
+        throw std::invalid_argument(
+            "policy trace action_features must contain 11 values");
+      }
+      for (std::size_t i = 0; i < candidate.action_features.size(); ++i) {
+        candidate.action_features[i] = features[i].get<double>();
+        if (!std::isfinite(candidate.action_features[i])) {
+          throw std::invalid_argument(
+              "policy trace action_features must be finite");
+        }
+      }
+    }
     trace.candidates.push_back(std::move(candidate));
   }
   for (const auto& value : root.at("derivations")) {

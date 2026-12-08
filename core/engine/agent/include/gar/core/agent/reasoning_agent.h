@@ -12,6 +12,7 @@
 // the app layer.
 
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 
 #include "gar/core/analysis/dependency_graph.h"
@@ -29,6 +30,7 @@ class ReasoningAgent {
   struct Components {
     std::unique_ptr<Scorer> scorer;
     std::unique_ptr<Policy> policy;
+    std::unique_ptr<Policy> forward_policy;
     std::unique_ptr<Executor> executor;
     std::unique_ptr<CostModel> cost_model;
     std::shared_ptr<ValueModel> proof_star_model;
@@ -84,14 +86,20 @@ class ReasoningAgent {
       ctx.distances.assign(dg_->NumPredicates(), 0);
     }
 
+    // The evidence probe can additionally force the node-to-fact index used by
+    // node-local cosine scoring on the exact-scorer execution path.
+    const char* evd_probe_env = std::getenv("GAR_EVD_PROBE");
+    const bool evd_probe = evd_probe_env != nullptr;
+    const bool evd_node_probe =
+        evd_probe && std::string(evd_probe_env) == "node";
     WitnessLog witness(encoder_.dim(), &state->graph(), ctx.table,
-                       comps_.scorer->NeedsHdcWitness(),
+                       comps_.scorer->NeedsHdcWitness() || evd_probe,
                        comps_.scorer->NeedsHdcBitWitness(),
-                       comps_.scorer->NeedsHdcNodeIndex());
+                       comps_.scorer->NeedsHdcNodeIndex() || evd_node_probe);
     const ExecKit kit{comps_.scorer.get(), comps_.policy.get(),
                       comps_.cost_model.get(), comps_.proof_star_model.get(),
                       comps_.relevance_model.get(), comps_.star_guide.get(),
-                      comps_.paper_guide.get()};
+                      comps_.paper_guide.get(), comps_.forward_policy.get()};
     return comps_.executor->Run(goal, state, &witness, ctx, cfg, kit);
   }
 

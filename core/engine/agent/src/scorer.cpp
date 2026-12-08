@@ -7,6 +7,7 @@
 
 #include "gar/core/analysis/dependency_graph.h"
 #include "gar/core/agent/state.h"
+#include "gar/core/agent/goal.h"
 #include "gar/core/agent/fact_encoder.h"
 #include "gar/core/agent/witness.h"
 #include "gar/core/hdc/evidence.h"
@@ -40,6 +41,23 @@ std::uint32_t HeadDistance(const GARule& rule, const ScoringContext& ctx) {
   return (*ctx.distances)[id];
 }
 
+double GoalBinding(const RuleHead& head, const Motif& mu,
+                   const ScoringContext& ctx) {
+  if (!head.valid || ctx.goal == nullptr || head.slot != ctx.goal->slot) {
+    return 0.0;
+  }
+  double binding = 0.0;
+  if (ctx.goal->args[0] &&
+      mu.embedding[head.pu] == *ctx.goal->args[0]) {
+    binding += 1.0;
+  }
+  if (ctx.goal->args[1] &&
+      mu.embedding[head.pv] == *ctx.goal->args[1]) {
+    binding += 1.0;
+  }
+  return binding;
+}
+
 // price + admissible for the exact scorer.
 void FillPriceAdmissible(const GARule& rule, const Motif& mu,
                          const ScoringContext& ctx, const CostModel& cost,
@@ -50,6 +68,7 @@ void FillPriceAdmissible(const GARule& rule, const Motif& mu,
                    ? std::numeric_limits<double>::infinity()
                    : w0 + dp0;
   const RuleHead head = ResolveRuleHead(rule);
+  out->goal_binding = GoalBinding(head, mu, ctx);
   out->admissible =
       head.valid && dp0 != gar::core::analysis::kUnreachable &&
       !ctx.state->ContainsEdge(head.slot, mu.embedding[head.pu],
@@ -81,12 +100,34 @@ std::vector<Fact> DistinctPremises(const GARule& rule, const Motif& mu,
   return output;
 }
 
+double PremiseReuse(const std::vector<Fact>& premises,
+                    const WitnessLog& witness) {
+  double reuse = 0.0;
+  for (const Fact& premise : premises) {
+    reuse = std::max(
+        reuse, std::log1p(static_cast<double>(witness.PremiseUseCount(premise))));
+  }
+  return reuse;
+}
+
+double BranchCost(const Motif& mu, const ScoringContext& ctx) {
+  double cost = 0.0;
+  for (const std::uint32_t node : mu.embedding) {
+    const double degree = static_cast<double>(
+        ctx.state->graph().BaseOutDegree(node));
+    cost = std::max(cost, std::log1p(degree));
+  }
+  return cost;
+}
+
 double Total(const HandcraftedConfig& cfg, double confidence,
              ScoredMotif* sm) {
   sm->rel = sm->rel_fam +
             cfg.nu2 * (cfg.use_confidence ? confidence : 0.0);
   return cfg.alpha * sm->rel + cfg.beta * sm->rel_evd -
-         cfg.cost_weight * sm->dcost;
+         cfg.cost_weight * sm->dcost -
+         cfg.diversity_weight * sm->premise_reuse -
+         cfg.branch_weight * sm->branch_cost;
 }
 
 // Rule-level static score contains only embedding-independent terms. HDC
@@ -104,10 +145,6 @@ void FillScoredRule(const HandcraftedConfig& cfg, const CostModel& cost,
 }
 
 }  // namespace
-
-double Scorer::ScoreUpperBound(const ScoredMotif&, double, bool, double) const {
-  return std::numeric_limits<double>::infinity();
-}
 
 void NullScorer::Score(const GARule& rule, const Motif& mu,
                        const ScoringContext& ctx, ScoredMotif* out) const {
@@ -157,6 +194,12 @@ void ExactScorer::Score(const GARule& rule, const Motif& mu,
   out->motif = mu;
   out->rel_fam = RelFam(rule, ctx, cfg_);
   FillPriceAdmissible(rule, mu, ctx, *cost_, out);
+  out->branch_cost = cfg_.branch_weight == 0.0 ? 0.0 : BranchCost(mu, ctx);
+  if (cfg_.beta == 0.0 && cfg_.cost_weight == 0.0 &&
+      cfg_.diversity_weight == 0.0) {
+    out->total = Total(cfg_, rule.quality.confidence, out);
+    return;
+  }
 
   const std::vector<Fact> premises = DistinctPremises(rule, mu, ctx);
   std::vector<char> hits(premises.size());
@@ -171,6 +214,7 @@ void ExactScorer::Score(const GARule& rule, const Motif& mu,
       premises.empty() ? 1.0
                        : static_cast<double>(n_hits) / premises.size();
   out->dcost = ResidualCost(premises, hits, *cost_);
+  out->premise_reuse = PremiseReuse(premises, *ctx.witness);
   out->total = Total(cfg_, rule.quality.confidence, out);
 }
 
@@ -244,6 +288,8 @@ void HdcScorer::ScoreImpl(const GARule& rule, const Motif& mu,
   const StaticRuleTerms& terms = GetStaticRuleTerms(rule, ctx);
   out->rel_fam = terms.rel_fam;
   out->price = terms.price;
+  out->goal_binding = GoalBinding(terms.head, mu, ctx);
+  out->branch_cost = cfg_.branch_weight == 0.0 ? 0.0 : BranchCost(mu, ctx);
   out->admissible =
       terms.admissible &&
       !ctx.state->ContainsEdge(terms.head.slot, mu.embedding[terms.head.pu],
@@ -256,19 +302,20 @@ void HdcScorer::ScoreImpl(const GARule& rule, const Motif& mu,
   } else if (ctx.witness->Count() == 0) {
     out->rel_evd = 0.0;
   } else if (backend_ == Backend::kDense) {
-    out->rel_evd =
-        std::clamp(std::get<gar::core::hdc::EvidenceVector>(candidate.evidence)
-                           .Dot(ctx.witness->hdc()) /
-                       static_cast<double>(premises.size()),
-                   0.0, 1.0);
+    const auto& evidence =
+        std::get<gar::core::hdc::EvidenceVector>(candidate.evidence);
+    const double witness_norm = ctx.witness->HdcNorm();
+    out->rel_evd = candidate.norm == 0.0 || witness_norm == 0.0
+                       ? 0.0
+                       : std::clamp(evidence.Dot(ctx.witness->hdc()) /
+                                        (candidate.norm * witness_norm),
+                                    0.0, 1.0);
   } else if (backend_ == Backend::kNodeLocal) {
-    out->rel_evd =
-        std::clamp(ctx.witness->NodeLocalDot(
-                       std::get<gar::core::hdc::EvidenceVector>(
-                           candidate.evidence),
-                       mu.embedding) /
-                       static_cast<double>(premises.size()),
-                   0.0, 1.0);
+    out->rel_evd = std::clamp(
+        ctx.witness->NodeLocalCosine(
+            std::get<gar::core::hdc::EvidenceVector>(candidate.evidence),
+            candidate.norm, mu.embedding),
+        0.0, 1.0);
   } else {
     out->rel_evd = std::clamp(
         gar::core::hdc::Hypervector::Cosine(
@@ -290,7 +337,7 @@ void HdcScorer::ScoreImpl(const GARule& rule, const Motif& mu,
   }
   out->premises_total = static_cast<std::uint32_t>(premises.size());
   out->premises_witnessed = n_hits;
-  out->evidence_norm = candidate.norm;
+  out->premise_reuse = PremiseReuse(premises, *ctx.witness);
   out->total = Total(cfg_, rule.quality.confidence, out);
 }
 
@@ -309,28 +356,6 @@ void HdcScorer::ScoreValuesBatch(const std::vector<GARule>& rules,
     out->emplace_back();
     ScoreImpl(rules[mu->rule], *mu, ctx, false, &out->back());
   }
-}
-
-double HdcScorer::ScoreUpperBound(
-    const ScoredMotif& previous, double previous_selection_priority,
-    bool previous_is_upper, double witness_delta_norm) const {
-  const double static_total = cfg_.alpha * previous.rel;
-  if (previous.premises_total == 0) return static_total + cfg_.beta;
-
-  // Cauchy-Schwarz bounds the witness increment. Residual cost can only
-  // decrease, so the upper bound omits it. Later deltas extend an existing
-  // upper bound without recovering an intermediate exact score.
-  const double premise_count = previous.premises_total;
-  const double evidence_delta =
-      previous.evidence_norm * witness_delta_norm / premise_count;
-  double upper = 0.0;
-  if (previous_is_upper) {
-    upper = previous_selection_priority + cfg_.beta * evidence_delta;
-  } else {
-    upper = static_total +
-            cfg_.beta * std::clamp(previous.rel_evd + evidence_delta, 0.0, 1.0);
-  }
-  return std::min(upper, static_total + cfg_.beta);
 }
 
 }  // namespace agent

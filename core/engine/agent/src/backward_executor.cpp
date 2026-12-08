@@ -19,7 +19,7 @@ class BackwardSession {
                   const ExecKit& kit)
       : goal_(goal), state_(state), witness_(witness), ctx_(ctx), cfg_(cfg),
         kit_(kit), g_(state->graph()),
-        sctx_{&ctx.distances, ctx.table, witness, state} {
+        sctx_{&ctx.distances, ctx.table, witness, state, &goal} {
     res_.stats.emplace();
   }
 
@@ -100,7 +100,9 @@ class BackwardSession {
       std::uint32_t slot, std::optional<std::uint32_t> src,
       std::optional<std::uint32_t> dst,
       std::vector<std::uint32_t>* learned_order) {
-    if (kit_.relevance_model == nullptr) return &head_index_[slot];
+    if (kit_.relevance_model == nullptr || !src || !dst) {
+      return &head_index_[slot];
+    }
     const auto& rules = state_->rules();
     std::vector<std::pair<double, std::uint32_t>> priorities;
     priorities.reserve(head_index_[slot].size());

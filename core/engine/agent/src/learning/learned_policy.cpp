@@ -61,8 +61,11 @@ double LearnedPolicy::Predict(const ScoredMotif& candidate) {
     }
   }
   const auto p0 = std::chrono::steady_clock::now();
+  const ActionFeatures action_features =
+      ComputeActionFeatures(rule, candidate, *cost_model_);
   const double result = model_->PredictProjected(
-      it->second, goal_projection_, candidate.total, action_cosines_[key]);
+      it->second, goal_projection_, candidate.total, action_cosines_[key],
+      action_features);
   if (ProfileEnabled()) {
     predict_ns_.fetch_add(
         std::chrono::duration_cast<std::chrono::nanoseconds>(

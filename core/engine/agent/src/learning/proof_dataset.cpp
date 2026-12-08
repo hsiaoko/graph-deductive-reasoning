@@ -262,7 +262,8 @@ static RelevanceDataset BuildProofLabeledDataset(
                            binary_targets
                                ? 1.0
                                : std::pow(config.label_gamma, distances[i]),
-                           snapshot->second->decision_id},
+                           snapshot->second->decision_id,
+                           snapshot->second->action_features},
           static_cast<std::uint32_t>(distances[i]), trace_index,
           derivation.action_id};
       const auto [it, inserted] = positives.emplace(key, candidate);
@@ -279,7 +280,7 @@ static RelevanceDataset BuildProofLabeledDataset(
       RankedCandidate candidate{
           RelevanceExample{snapshot.consequent, trace.goal,
                            snapshot.handcrafted_score, 0.0,
-                           snapshot.decision_id},
+                           snapshot.decision_id, snapshot.action_features},
           0, trace_index, snapshot.action_id};
       const PairKey key{trace.goal, fact};
       const auto [it, inserted] = negatives.emplace(key, candidate);

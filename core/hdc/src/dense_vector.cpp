@@ -160,17 +160,6 @@ double DenseVector::Dot(const DenseVector& other) const {
   return DotImpl(values_.data(), other.values_.data(), dim_);
 }
 
-double DenseVector::DistanceNorm(const DenseVector& other) const {
-  RequireSameDim(*this, other);
-  double squared_norm = 0.0;
-  for (std::size_t i = 0; i < dim_; ++i) {
-    const double difference =
-        static_cast<double>(values_[i]) - other.values_[i];
-    squared_norm += difference * difference;
-  }
-  return std::sqrt(squared_norm);
-}
-
 double DenseVector::Norm() const { return std::sqrt(Dot(*this)); }
 
 DenseVector DenseVector::Normalized() const {

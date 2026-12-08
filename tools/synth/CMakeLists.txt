@@ -3,6 +3,7 @@ project(gar_synth LANGUAGES CXX)
 
 add_library(gar_synth STATIC
     src/rmat_generator.cpp
+    src/dataset_generator.cpp
 )
 add_library(gar::tools::synth ALIAS gar_synth)
 

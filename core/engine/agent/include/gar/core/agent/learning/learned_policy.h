@@ -16,13 +16,14 @@ namespace gar::core::engine::agent::learning {
 class LearnedPolicy final : public Policy {
  public:
   LearnedPolicy(const RelevanceModel* model, FactEncoder encoder, Goal goal,
-                const std::vector<GARule>* rules,
+                const std::vector<GARule>* rules, const CostModel* cost_model,
                 double handcrafted_weight = 0.0, double relevance_weight = 1.0,
                 bool competitive_gate = false)
       : model_(model),
         encoder_(std::move(encoder)),
         goal_(goal),
         rules_(rules),
+        cost_model_(cost_model),
         handcrafted_weight_(handcrafted_weight),
         relevance_weight_(relevance_weight),
         competitive_gate_(competitive_gate),
@@ -54,6 +55,7 @@ class LearnedPolicy final : public Policy {
   FactEncoder encoder_;
   Goal goal_;
   const std::vector<GARule>* rules_;
+  const CostModel* cost_model_;
   double handcrafted_weight_;
   double relevance_weight_;
   // Competitive gate: at enqueue, skip the per-fact HDC encode/project for any

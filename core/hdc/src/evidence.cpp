@@ -38,10 +38,6 @@ double EvidenceVector::Dot(const EvidenceVector& other) const {
   return acc_.Dot(other.acc_);
 }
 
-double EvidenceVector::DistanceNorm(const EvidenceVector& other) const {
-  return acc_.DistanceNorm(other.acc_);
-}
-
 BinaryEvidenceVector::BinaryEvidenceVector(std::uint32_t dim) : acc_(dim) {}
 
 Hypervector BinaryEvidenceVector::Majority(

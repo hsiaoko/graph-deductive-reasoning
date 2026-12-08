@@ -20,9 +20,7 @@ class EvidenceVector {
 
   // Raw bundle inner product, without cosine normalization or sign packing.
   [[nodiscard]] double Dot(const EvidenceVector& other) const;
-  [[nodiscard]] double DistanceNorm(const EvidenceVector& other) const;
 
-  [[nodiscard]] EvidenceVector Clone() const { return *this; }
   [[nodiscard]] std::uint64_t Count() const { return count_; }
   [[nodiscard]] std::uint32_t Dim() const { return acc_.dim(); }
 
@@ -49,7 +47,6 @@ class BinaryEvidenceVector {
   [[nodiscard]] std::uint64_t Hamming(
       const BinaryEvidenceVector& other) const;
 
-  [[nodiscard]] BinaryEvidenceVector Clone() const { return *this; }
   [[nodiscard]] std::uint64_t Count() const { return count_; }
   [[nodiscard]] std::uint32_t Dim() const { return acc_.dim(); }
 

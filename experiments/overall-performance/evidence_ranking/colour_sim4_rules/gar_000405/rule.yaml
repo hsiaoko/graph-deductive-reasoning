@@ -1,0 +1,65 @@
+rule:
+  id: gar_000405
+  name: sire(x0,x1) ∧ colour(x1,x2) → colour(x0,x2)
+  labels:
+    colour: 304
+    sire: 483
+  pattern:
+    nodes:
+      - id: 0
+      - id: 1
+      - id: 2
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: colour
+  quality:
+    support: 1324
+    confidence: 0.58896797153024916
+    dataset: /ssd_data/zhuxk/graphs/KG/dbpedia/immutable_csr
+    miner: chain-miner-v1
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: name
+    rhs:
+      var: 2
+      attr: name
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: name
+    rhs:
+      var: 2
+      attr: zero
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: zero
+    rhs:
+      var: 2
+      attr: name
+    op: '>='
+    threshold: 0.0
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: zero
+    rhs:
+      var: 2
+      attr: zero
+    op: '>='
+    threshold: 0.0

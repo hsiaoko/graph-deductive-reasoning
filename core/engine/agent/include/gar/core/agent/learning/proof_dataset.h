@@ -13,6 +13,7 @@ struct RelevanceExample {
   double handcrafted_score = 0.0;
   double target = 0.0;
   std::uint64_t decision_id = 0;
+  ActionFeatures action_features{};
 };
 
 struct DatasetConfig {

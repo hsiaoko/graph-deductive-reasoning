@@ -1,11 +1,15 @@
 #pragma once
 
-// Scorer: candidate-motif scoring (paper §4). The canonical score is
-//   f(S,g,mu) = alpha * relevance + beta * evidence - cost_weight * dcost.
+// Scorer: candidate-motif scoring (paper §4). The within-level score is
+//   f = alpha*relevance + beta*evidence - cost_weight*dcost
+//       - diversity_weight*premise_reuse.
 // Relevance is gamma^d(p0). Evidence is the distinct witnessed-premise share
-// or the paper's set-based HDC estimate. Confidence is an optional experimental
-// term and is disabled by default. Similarity never establishes predicate truth.
+// or an HDC estimate. Deterministic selection compares relevance, concrete
+// goal binding, and this score in that order. Confidence is optional and
+// disabled by default. Similarity never establishes predicate truth.
 
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <unordered_map>
 #include <utility>
@@ -24,12 +28,15 @@ namespace agent {
 
 class AgentState;
 class WitnessLog;
+struct Goal;
 
 struct HandcraftedConfig {
   double alpha = 1.0;
   double beta = 1.0;         // evidence weight
   double gamma = 0.5;        // goal-distance decay
   double cost_weight = 1.0;  // residual evaluation-cost weight
+  double diversity_weight = 0.0;  // repeated-premise family penalty
+  double branch_weight = 0.0;     // static candidate fanout penalty
   double nu2 = 0.5;          // experimental confidence weight
   bool use_confidence = false;
   // Level-preserving predicate prior rho_q (paper LLM guide): multiplies the
@@ -48,7 +55,26 @@ struct ScoringContext {
   const gar::core::analysis::PredicateTable* predicates;
   const WitnessLog* witness;
   const AgentState* state;
+  const Goal* goal;
 };
+
+using ActionFeatures = std::array<double, 11>;
+
+inline ActionFeatures ComputeActionFeatures(const GARule& rule,
+                                            const ScoredMotif& score,
+                                            const CostModel& cost_model) {
+  return {score.price,
+          static_cast<double>(rule.num_edges()),
+          std::log1p(rule.quality.support),
+          score.rel_fam,
+          score.rel_evd,
+          rule.quality.confidence,
+          score.dcost,
+          score.total,
+          score.price - cost_model.RuleLowerBound(rule),
+          static_cast<double>(score.premises_witnessed),
+          static_cast<double>(score.premises_total)};
+}
 
 class Scorer {
  public:
@@ -92,14 +118,12 @@ class Scorer {
   virtual bool NeedsHdcWitness() const { return false; }
   virtual bool NeedsHdcBitWitness() const { return false; }
   virtual bool NeedsHdcNodeIndex() const { return false; }
-  // Exact/null scores can be maintained through new exact-witness facts.
-  // Dense and node-local HDC can instead use witness-delta upper bounds and
-  // refine exactly only when a candidate reaches the deterministic ready heap.
+  // Incremental scorers subscribe ready candidates to their grounded premises.
+  // Dense and node-local HDC refresh on candidate creation and exact-premise
+  // events, without propagating interference-only witness changes.
   virtual bool SupportsIncrementalScoring() const { return false; }
-  virtual bool SupportsScoreUpperBounds() const { return false; }
-  virtual double ScoreUpperBound(
-      const ScoredMotif& previous, double previous_selection_priority,
-      bool previous_is_upper, double witness_delta_norm) const;
+  virtual bool NeedsPremiseIndex() const { return false; }
+  virtual bool UsesPremiseUsePenalty() const { return false; }
   virtual const HandcraftedConfig* handcrafted_config() const { return nullptr; }
 };
 
@@ -115,6 +139,13 @@ class ExactScorer final : public Scorer {
                  ScoredRule* out) const override;
 
   bool SupportsIncrementalScoring() const override { return true; }
+  bool NeedsPremiseIndex() const override {
+    return cfg_.beta != 0.0 || cfg_.cost_weight != 0.0 ||
+           cfg_.diversity_weight != 0.0;
+  }
+  bool UsesPremiseUsePenalty() const override {
+    return cfg_.diversity_weight != 0.0;
+  }
   const HandcraftedConfig* handcrafted_config() const override { return &cfg_; }
 
  private:
@@ -171,6 +202,15 @@ class HdcScorer final : public Scorer {
   void ScoreRule(const GARule& rule, const ScoringContext& ctx,
                  ScoredRule* out) const override;
 
+  bool SupportsIncrementalScoring() const override {
+    return backend_ != Backend::kBinary;
+  }
+  bool NeedsPremiseIndex() const override {
+    return backend_ != Backend::kBinary;
+  }
+  bool UsesPremiseUsePenalty() const override {
+    return cfg_.diversity_weight != 0.0;
+  }
   bool NeedsHdcWitness() const override {
     return backend_ != Backend::kBinary;
   }
@@ -180,14 +220,6 @@ class HdcScorer final : public Scorer {
   bool NeedsHdcNodeIndex() const override {
     return backend_ == Backend::kNodeLocal;
   }
-  bool SupportsScoreUpperBounds() const override {
-    return backend_ != Backend::kBinary && cfg_.beta >= 0.0 &&
-           cfg_.cost_weight >= 0.0;
-  }
-  double ScoreUpperBound(const ScoredMotif& previous,
-                         double previous_selection_priority,
-                         bool previous_is_upper,
-                         double witness_delta_norm) const override;
 
  private:
   using FactVector =

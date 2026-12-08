@@ -140,7 +140,9 @@ inline TaskResult RunOne(
     const Task& task, const AgentModeArgs& args, const FullDeduceInputs& inputs,
     const gar::core::analysis::DependencyGraph& dependency_graph,
     const std::unordered_set<std::string>& ground_truth,
-    const std::filesystem::path& output_root) {
+    const std::filesystem::path& output_root,
+    const std::shared_ptr<gar::core::engine::agent::learning::RelevanceModel>&
+        relevance_model) {
   namespace agent = gar::core::engine::agent;
   TaskResult out;
   out.id = task.id;
@@ -151,14 +153,19 @@ inline TaskResult RunOne(
     const agent::Goal goal = ParseGoalSpec(task.spec, graph);
     AgentModeArgs task_args = args;
     task_args.goal_spec = task.spec;
+    if (!args.policy_trace_dir.empty()) {
+      const std::filesystem::path trace_root(args.policy_trace_dir);
+      task_args.policy_trace_path =
+          (trace_root / task.id / "policy_trace.json").string();
+    }
     agent::ReasoningAgent reasoning = MakeReasoningAgent(
         task_args, &dependency_graph, &goal, &graph, &inputs.rules,
-        &inputs.rule_ids);
+        &inputs.rule_ids, nullptr, nullptr, nullptr, relevance_model);
     agent::AgentState state(graph, inputs.attrs.columns.empty()
                                        ? nullptr
                                        : &inputs.attrs,
                             inputs.rules, &inputs.ml_models);
-    const agent::ExecConfig config = MakeExecConfig(args);
+    const agent::ExecConfig config = MakeExecConfig(task_args);
     const auto started = std::chrono::steady_clock::now();
     const agent::AgentResult result = reasoning.Run(&state, goal, config);
     out.wall_seconds = std::chrono::duration<double>(
@@ -202,6 +209,26 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
   (void)dependency_graph.StronglyConnectedComponents();
   const auto ground_truth = LoadGroundTruth(args.ground_truth_dir);
 
+  // Goal graphs begin as identical copies, so validate once before sharing the
+  // read-only model. Its atomic inference counters become batch-wide.
+  std::shared_ptr<gar::core::engine::agent::learning::RelevanceModel>
+      relevance_model;
+  if ((args.policy == gar::core::engine::agent::PolicyKind::kLearned ||
+       args.policy == gar::core::engine::agent::PolicyKind::kAdaptive) &&
+      !args.relevance_model.empty()) {
+    relevance_model =
+        std::make_shared<gar::core::engine::agent::learning::RelevanceModel>(
+            gar::core::engine::agent::learning::RelevanceModel::Load(
+                args.relevance_model));
+    const auto& metadata = relevance_model->metadata();
+    if (metadata.dim != args.hdc_dim || metadata.hdc_seed != args.HdcSeed() ||
+        metadata.graph_fingerprint !=
+            gar::core::engine::agent::GraphFingerprint(inputs.graph)) {
+      throw std::invalid_argument(
+          "relevance model does not match the graph or HDC configuration");
+    }
+  }
+
   std::vector<TaskResult> results(tasks.size());
   std::atomic<std::size_t> next{0};
   const std::size_t worker_count =
@@ -211,7 +238,8 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
       const std::size_t index = next.fetch_add(1);
       if (index >= tasks.size()) return;
       results[index] = RunOne(tasks[index], args, inputs, dependency_graph,
-                              ground_truth, std::filesystem::path(io.out_root));
+                              ground_truth, std::filesystem::path(io.out_root),
+                              relevance_model);
     }
   };
   std::vector<std::thread> threads;

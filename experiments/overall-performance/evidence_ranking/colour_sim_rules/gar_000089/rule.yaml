@@ -1,0 +1,35 @@
+rule:
+  id: gar_000089
+  name: sire(x0,x1) ∧ sire(x1,x2) → grandsire(x0,x2)
+  labels:
+    grandsire: 485
+    sire: 483
+  pattern:
+    nodes:
+      - id: 0
+      - id: 1
+      - id: 2
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: grandsire
+  quality:
+    support: 2011
+    confidence: 0.89140070921985815
+    dataset: /ssd_data/zhuxk/graphs/KG/dbpedia/immutable_csr
+    miner: chain-miner-v1
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: name
+    rhs:
+      var: 2
+      attr: name
+    op: '>='
+    threshold: 0.0

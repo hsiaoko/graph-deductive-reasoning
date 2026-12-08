@@ -126,6 +126,7 @@ RelevanceModel::RelevanceModel(RelevanceModelMetadata metadata,
 std::size_t RelevanceModel::ParameterCount() const {
   return parameters_.action_weights.size() + parameters_.goal_weights.size() +
          parameters_.score_weights.size() + parameters_.cosine_weights.size() +
+         parameters_.structural_weights.size() +
          parameters_.hidden_bias.size() + parameters_.output_weights.size() + 1;
 }
 
@@ -144,6 +145,8 @@ void RelevanceModel::Validate() const {
       parameters_.goal_weights.size() != matrix_size ||
       parameters_.score_weights.size() != hidden ||
       parameters_.cosine_weights.size() != hidden ||
+      parameters_.structural_weights.size() !=
+          hidden * ActionFeatures{}.size() ||
       parameters_.hidden_bias.size() != hidden ||
       parameters_.output_weights.size() != hidden) {
     throw std::invalid_argument(
@@ -152,7 +155,8 @@ void RelevanceModel::Validate() const {
   for (const auto* values :
        {&parameters_.action_weights, &parameters_.goal_weights,
         &parameters_.score_weights, &parameters_.cosine_weights,
-        &parameters_.hidden_bias, &parameters_.output_weights}) {
+        &parameters_.structural_weights, &parameters_.hidden_bias,
+        &parameters_.output_weights}) {
     for (double value : *values) {
       if (!std::isfinite(value)) {
         throw std::invalid_argument(
@@ -174,6 +178,8 @@ RelevanceModel RelevanceModel::Initialize(
   parameters.goal_weights.resize(matrix_size);
   parameters.score_weights.resize(metadata.hidden);
   parameters.cosine_weights.resize(metadata.hidden);
+  parameters.structural_weights.resize(metadata.hidden *
+                                       ActionFeatures{}.size());
   parameters.hidden_bias.resize(metadata.hidden, 0.0);
   parameters.output_weights.resize(metadata.hidden);
   std::mt19937_64 rng(metadata.seed);
@@ -184,6 +190,7 @@ RelevanceModel RelevanceModel::Initialize(
   std::normal_distribution<double> score_weight(0.0, 0.1);
   for (double& value : parameters.score_weights) value = score_weight(rng);
   for (double& value : parameters.cosine_weights) value = score_weight(rng);
+  for (double& value : parameters.structural_weights) value = score_weight(rng);
   std::normal_distribution<double> output_weight(
       0.0, std::sqrt(1.0 / static_cast<double>(metadata.hidden)));
   for (double& value : parameters.output_weights) value = output_weight(rng);
@@ -206,6 +213,11 @@ RelevanceModel::Evaluation RelevanceModel::Evaluate(
                    parameters_.cosine_weights[h] * features.cosine;
     for (std::size_t d = 0; d < dim; ++d) {
       value += action_weights[d] * action[d] + goal_weights[d] * goal[d];
+    }
+    const double* structural_weights = parameters_.structural_weights.data() +
+                                       h * features.action_features.size();
+    for (std::size_t i = 0; i < features.action_features.size(); ++i) {
+      value += structural_weights[i] * features.action_features[i];
     }
     evaluation.hidden[h] = std::tanh(value);
   }
@@ -247,22 +259,32 @@ RelevanceModel::RelevanceProjection RelevanceModel::ProjectGoal(
   return Project(goal, parameters_.goal_weights);
 }
 
-double RelevanceModel::PredictProjected(const RelevanceProjection& action,
-                                        const RelevanceProjection& goal,
-                                        double handcrafted_score,
-                                        double cosine) const {
+double RelevanceModel::PredictProjected(
+    const RelevanceProjection& action, const RelevanceProjection& goal,
+    double handcrafted_score, double cosine,
+    const ActionFeatures& action_features) const {
   if (action.hidden_input.size() != metadata_.hidden ||
       goal.hidden_input.size() != metadata_.hidden ||
       !std::isfinite(handcrafted_score) || !std::isfinite(cosine)) {
     throw std::invalid_argument("invalid relevance model projections");
   }
+  for (const double feature : action_features) {
+    if (!std::isfinite(feature)) {
+      throw std::invalid_argument("invalid relevance model projections");
+    }
+  }
   const auto started = std::chrono::steady_clock::now();
   double output = parameters_.output_bias;
   for (std::size_t h = 0; h < metadata_.hidden; ++h) {
-    const double value = parameters_.hidden_bias[h] +
-                         parameters_.score_weights[h] * handcrafted_score +
-                         parameters_.cosine_weights[h] * cosine +
-                         action.hidden_input[h] + goal.hidden_input[h];
+    double value = parameters_.hidden_bias[h] +
+                   parameters_.score_weights[h] * handcrafted_score +
+                   parameters_.cosine_weights[h] * cosine +
+                   action.hidden_input[h] + goal.hidden_input[h];
+    const double* structural_weights =
+        parameters_.structural_weights.data() + h * action_features.size();
+    for (std::size_t i = 0; i < action_features.size(); ++i) {
+      value += structural_weights[i] * action_features[i];
+    }
     output += parameters_.output_weights[h] * std::tanh(value);
   }
   const double prediction = output >= 0.0
@@ -281,6 +303,11 @@ double RelevanceModel::Predict(const RelevanceFeatures& features) const {
       features.goal->dim() != metadata_.dim ||
       !std::isfinite(features.handcrafted_score)) {
     throw std::invalid_argument("invalid relevance model features");
+  }
+  for (const double feature : features.action_features) {
+    if (!std::isfinite(feature)) {
+      throw std::invalid_argument("invalid relevance model features");
+    }
   }
   const auto started = std::chrono::steady_clock::now();
   const double prediction = Evaluate(features).output;
@@ -306,7 +333,7 @@ void RelevanceModel::Save(const std::filesystem::path& meta_path) const {
     std::filesystem::create_directories(meta_path.parent_path());
   }
   const Json meta{{"format", "gar_relevance_v1"},
-                  {"feature_schema", "action_goal_relevance_v1"},
+                  {"feature_schema", "action_goal_structural_relevance_v2"},
                   {"model", "mlp_tanh_sigmoid_v1"},
                   {"dim", metadata_.dim},
                   {"hidden", metadata_.hidden},
@@ -332,6 +359,7 @@ void RelevanceModel::Save(const std::filesystem::path& meta_path) const {
   WriteVector(&bin, parameters_.goal_weights);
   WriteVector(&bin, parameters_.score_weights);
   WriteVector(&bin, parameters_.cosine_weights);
+  WriteVector(&bin, parameters_.structural_weights);
   WriteVector(&bin, parameters_.hidden_bias);
   WriteVector(&bin, parameters_.output_weights);
   bin.write(reinterpret_cast<const char*>(&parameters_.output_bias),
@@ -353,9 +381,14 @@ RelevanceModel RelevanceModel::Load(const std::filesystem::path& meta_path) {
   if (!meta.is_object() || !meta.contains("format") ||
       !meta.contains("feature_schema") || !meta.contains("model") ||
       meta.at("format").get<std::string>() != "gar_relevance_v1" ||
-      meta.at("feature_schema").get<std::string>() !=
-          "action_goal_relevance_v1" ||
       meta.at("model").get<std::string>() != "mlp_tanh_sigmoid_v1") {
+    throw std::invalid_argument("unsupported relevance model format");
+  }
+  const std::string feature_schema =
+      meta.at("feature_schema").get<std::string>();
+  const bool structural =
+      feature_schema == "action_goal_structural_relevance_v2";
+  if (feature_schema != "action_goal_relevance_v1" && !structural) {
     throw std::invalid_argument("unsupported relevance model format");
   }
   RelevanceModelMetadata metadata;
@@ -376,6 +409,8 @@ RelevanceModel RelevanceModel::Load(const std::filesystem::path& meta_path) {
   parameters.goal_weights.resize(matrix_size);
   parameters.score_weights.resize(metadata.hidden);
   parameters.cosine_weights.resize(metadata.hidden);
+  parameters.structural_weights.resize(metadata.hidden *
+                                       ActionFeatures{}.size());
   parameters.hidden_bias.resize(metadata.hidden);
   parameters.output_weights.resize(metadata.hidden);
   std::filesystem::path bin_path = meta_path;
@@ -385,8 +420,11 @@ RelevanceModel RelevanceModel::Load(const std::filesystem::path& meta_path) {
     throw std::runtime_error("cannot read relevance weights: " +
                              bin_path.string());
   const RelevanceModel shape_check(metadata, parameters);
-  const auto expected_bytes = static_cast<std::streamoff>(
-      (shape_check.ParameterCount()) * sizeof(double));
+  const std::size_t serialized_count =
+      shape_check.ParameterCount() -
+      (structural ? 0 : parameters.structural_weights.size());
+  const auto expected_bytes =
+      static_cast<std::streamoff>(serialized_count * sizeof(double));
   if (bin.tellg() != expected_bytes) {
     throw std::invalid_argument(
         "relevance weight file has an incompatible size");
@@ -396,6 +434,7 @@ RelevanceModel RelevanceModel::Load(const std::filesystem::path& meta_path) {
   ReadVector(&bin, &parameters.goal_weights);
   ReadVector(&bin, &parameters.score_weights);
   ReadVector(&bin, &parameters.cosine_weights);
+  if (structural) ReadVector(&bin, &parameters.structural_weights);
   ReadVector(&bin, &parameters.hidden_bias);
   ReadVector(&bin, &parameters.output_weights);
   bin.read(reinterpret_cast<char*>(&parameters.output_bias), sizeof(double));

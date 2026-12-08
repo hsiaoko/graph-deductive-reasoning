@@ -15,6 +15,7 @@ struct VectorRelevanceExample {
   double target = 0.0;
   std::uint64_t goal_key = 0;
   double cosine = 0.0;
+  ActionFeatures action_features{};
 };
 
 struct RelevanceTrainingConfig {
