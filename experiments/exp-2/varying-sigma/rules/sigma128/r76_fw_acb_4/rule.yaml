@@ -1,0 +1,21 @@
+rule:
+  id: r76_fw_acb_4
+  name: r76_fw_acb_4
+  labels:
+    fw_b_04: 77
+    fw_c_04: 78
+    fw_a_04: 76
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_04

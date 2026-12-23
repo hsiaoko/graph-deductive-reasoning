@@ -1,0 +1,20 @@
+rule:
+  id: r103_fw_base_6
+  name: r103_fw_base_6
+  labels:
+    fw_c_06: 84
+    fw_b_06: 83
+    fw_a_06: 82
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_06

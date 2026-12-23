@@ -1,0 +1,22 @@
+rule:
+  id: r98_fw_abcb_3
+  name: r98_fw_abcb_3
+  labels:
+    fw_c_03: 75
+    fw_b_03: 74
+    fw_a_03: 73
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    - id: 4
+    pivot:
+    - 0
+    - 4
+  consequent:
+    kind: edge
+    src: 0
+    dst: 4
+    label: fw_c_03

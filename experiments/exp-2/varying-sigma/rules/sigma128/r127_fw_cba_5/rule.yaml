@@ -1,0 +1,21 @@
+rule:
+  id: r127_fw_cba_5
+  name: r127_fw_cba_5
+  labels:
+    fw_a_05: 79
+    fw_b_05: 80
+    fw_c_05: 81
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_05

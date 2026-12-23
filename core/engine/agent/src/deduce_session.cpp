@@ -107,7 +107,7 @@ void DeduceSession::BuildPlans() {
         res_.stats->proof_star_estimated_cost >= cfg_.proof_star_min_cost;
   }
   if (kit_.proof_star_model != nullptr && cfg_.proof_star_weight > 0.0 &&
-      res_.stats->proof_star_active && plans_.size() > 1) {
+      res_.stats->proof_star_active) {
     std::vector<double> efficiency(rules.size(), 0.0);
     std::vector<std::uint32_t> distance(rules.size(),
                                         gar::core::analysis::kUnreachable);
@@ -134,48 +134,56 @@ void DeduceSession::BuildPlans() {
                                 ? gar::core::analysis::kUnreachable
                                 : ctx_.distances[predicate];
     }
-    std::stable_sort(plans_.begin(), plans_.end(),
-                     [&](const deduce::RulePlan& a, const deduce::RulePlan& b) {
-                       return distance[a.rule] < distance[b.rule];
-                     });
-    std::vector<double> order_score(rules.size(), 0.0);
-    for (std::size_t begin = 0; begin < plans_.size();) {
-      std::size_t end = begin + 1;
-      while (end < plans_.size() &&
-             distance[plans_[end].rule] == distance[plans_[begin].rule]) {
-        ++end;
-      }
-      const auto [min_it, max_it] = std::minmax_element(
-          plans_.begin() + begin, plans_.begin() + end,
-          [&](const deduce::RulePlan& a, const deduce::RulePlan& b) {
-            return efficiency[a.rule] < efficiency[b.rule];
-          });
-      const double minimum = efficiency[min_it->rule];
-      const double span = efficiency[max_it->rule] - minimum;
-      if (distance[plans_[begin].rule] == 0) {
-        std::stable_sort(
+    res_.stats->proof_star_baseline_quality = efficiency[plans_.front().rule];
+    const bool quality_gate_open =
+        cfg_.proof_star_baseline_quality_max < 0.0 ||
+        res_.stats->proof_star_baseline_quality <
+            cfg_.proof_star_baseline_quality_max;
+    res_.stats->proof_star_active = quality_gate_open;
+    if (quality_gate_open) {
+      std::stable_sort(plans_.begin(), plans_.end(),
+                       [&](const deduce::RulePlan& a, const deduce::RulePlan& b) {
+                         return distance[a.rule] < distance[b.rule];
+                       });
+      std::vector<double> order_score(rules.size(), 0.0);
+      for (std::size_t begin = 0; begin < plans_.size();) {
+        std::size_t end = begin + 1;
+        while (end < plans_.size() &&
+               distance[plans_[end].rule] == distance[plans_[begin].rule]) {
+          ++end;
+        }
+        const auto [min_it, max_it] = std::minmax_element(
             plans_.begin() + begin, plans_.begin() + end,
             [&](const deduce::RulePlan& a, const deduce::RulePlan& b) {
-              return efficiency[a.rule] > efficiency[b.rule];
+              return efficiency[a.rule] < efficiency[b.rule];
+            });
+        const double minimum = efficiency[min_it->rule];
+        const double span = efficiency[max_it->rule] - minimum;
+        if (distance[plans_[begin].rule] == 0) {
+          std::stable_sort(
+              plans_.begin() + begin, plans_.begin() + end,
+              [&](const deduce::RulePlan& a, const deduce::RulePlan& b) {
+                return efficiency[a.rule] > efficiency[b.rule];
+              });
+          begin = end;
+          continue;
+        }
+        for (std::size_t j = begin + 1; j < end; ++j) {
+          const double baseline = end - begin == 1
+                                      ? 0.0
+                                      : static_cast<double>(end - 1 - j) /
+                                            static_cast<double>(end - begin - 1);
+          const double proof =
+              span > 0.0 ? (efficiency[plans_[j].rule] - minimum) / span : 0.0;
+          order_score[plans_[j].rule] = baseline + cfg_.proof_star_weight * proof;
+        }
+        std::stable_sort(
+            plans_.begin() + begin + 1, plans_.begin() + end,
+            [&](const deduce::RulePlan& a, const deduce::RulePlan& b) {
+              return order_score[a.rule] > order_score[b.rule];
             });
         begin = end;
-        continue;
       }
-      for (std::size_t j = begin + 1; j < end; ++j) {
-        const double baseline = end - begin == 1
-                                    ? 0.0
-                                    : static_cast<double>(end - 1 - j) /
-                                          static_cast<double>(end - begin - 1);
-        const double proof =
-            span > 0.0 ? (efficiency[plans_[j].rule] - minimum) / span : 0.0;
-        order_score[plans_[j].rule] = baseline + cfg_.proof_star_weight * proof;
-      }
-      std::stable_sort(
-          plans_.begin() + begin + 1, plans_.begin() + end,
-          [&](const deduce::RulePlan& a, const deduce::RulePlan& b) {
-            return order_score[a.rule] > order_score[b.rule];
-          });
-      begin = end;
     }
   }
   if (kit_.star_guide != nullptr && cfg_.guide_strength > 0.0 &&
@@ -1438,7 +1446,8 @@ AgentResult DeduceSession::Run() {
                     << "# decision\tchosen\tevaluations_before\taction_id"
                     << "\trule\tembedding\tprice\tpattern_edges"
                     << "\tlog_support\trelfam\trelevd\tconf\tdcost\ttotal"
-                    << "\tdp0\twit\tpremises\n";
+                    << "\tdp0\twit\tpremises\tgoal_binding\tbranch_cost"
+                    << "\tpremise_reuse\n";
   }
 
   if (goal_.args[0] && goal_.args[1] &&
@@ -1452,7 +1461,7 @@ AgentResult DeduceSession::Run() {
   const auto prepared_at = std::chrono::steady_clock::now();
   BuildPlans();
   const auto plans_at = std::chrono::steady_clock::now();
-  match_backend_ = MakeMatchBackend(cfg_.engine, g_);
+  match_backend_ = MakeMatchBackend(cfg_.engine, g_, cfg_.gpu_match_context);
   const auto backend_at = std::chrono::steady_clock::now();
   res_.stats->prepare_wall_ms +=
       std::chrono::duration<double, std::milli>(backend_at - prepared_at)

@@ -27,6 +27,7 @@
 #include "core/task/gpu_task/gar_deduce.cuh"
 #include "gar/core/graph/fact.h"
 #include "gar/core/graph/fact_merger.h"
+#include "gar/core/graph/predicate_evaluator.h"
 
 namespace gar::core::engine {
 namespace chase {
@@ -82,6 +83,7 @@ struct PreparedRule {
   std::uint32_t pu = 0, pv = 0;  // head positions (pivot override applied)
   std::uint32_t n_nodes = 0;
   bool x_always_false = false;  // unresolvable attr reference: x never holds
+  bool has_similarity = false;
 };
 
 }  // namespace
@@ -143,8 +145,7 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
             "ML predicates on GPU chase require a host evaluation adapter");
       }
       if (pred.kind == gar::PredKind::kSimilarity) {
-        throw std::invalid_argument(
-            "similarity predicates on GPU chase require CPU evaluation");
+        q.has_similarity = true;
       }
       if (pred.kind == gar::PredKind::kEdge &&
           pred.label == gar::kWildcardLabel) {
@@ -297,8 +298,9 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
           break;
         }
         case gar::PredKind::kMl:
+          break;  // rejected above
         case gar::PredKind::kSimilarity:
-          break;  // pre-filtered above
+          break;  // evaluated on the host after GPU matching
       }
     }
     q.x_always_false = x_false;
@@ -343,7 +345,12 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
   constexpr std::uint32_t kMaxNodes = 16;
   std::vector<std::int32_t> emb_dump;
   std::vector<std::uint8_t> xok_dump;
-  if (cfg.keep_matches) {
+  const bool needs_embedding_dump =
+      cfg.keep_matches ||
+      std::any_of(pp.begin(), pp.end(), [](const PreparedRule& rule) {
+        return rule.has_similarity;
+      });
+  if (needs_embedding_dump) {
     emb_dump.resize(static_cast<std::size_t>(eval_cap) * kMaxNodes);
     xok_dump.resize(static_cast<std::size_t>(eval_cap));
   }
@@ -416,13 +423,14 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
       // holds and nothing is derived (CPU semantics), so head emission
       // and predicate evaluation are suppressed.
       const bool emit_head = q.has_head && !q.x_always_false;
+      const bool gpu_emit_head = emit_head && !q.has_similarity;
       if (emit_head) {
         out.head_src = head_src.data();
         out.head_dst = head_dst.data();
         out.head_capacity = eval_cap;
         out.head_size = &head_size;
       }
-      const bool dump = cfg.keep_matches;
+      const bool dump = cfg.keep_matches || q.has_similarity;
       if (dump) {
         out.embeddings = emb_dump.data();
         out.emb_x_ok = xok_dump.data();
@@ -431,8 +439,8 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
       }
       const int rc = task.Run(q.pattern, q.preds.data(),
                               static_cast<int>(q.preds.size()), q.attr_set,
-                              emit_head ? static_cast<int>(q.pu) : -1,
-                              emit_head ? static_cast<int>(q.pv) : -1,
+                              gpu_emit_head ? static_cast<int>(q.pu) : -1,
+                              gpu_emit_head ? static_cast<int>(q.pv) : -1,
                               frontier_cap, eval_cap, &out);
       if (rc == 3) {
         st.skipped = true;
@@ -444,6 +452,31 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
         std::cerr << "error: GARDeduce failed on rule " << i
                   << " with status " << rc << "\n";
         throw std::runtime_error("GARDeduce failed");
+      }
+      if (q.has_similarity) {
+        n_x = 0;
+        head_size = 0;
+        std::vector<std::uint32_t> host_row(q.n_nodes);
+        for (int t = 0; t < emb_rows; ++t) {
+          bool x_ok = !q.x_always_false && xok_dump[t] != 0;
+          if (x_ok) {
+            const std::int32_t* row =
+                emb_dump.data() + static_cast<std::size_t>(t) * q.n_nodes;
+            for (std::size_t v = 0; v < q.n_nodes; ++v) {
+              host_row[v] = static_cast<std::uint32_t>(row[v]);
+            }
+            x_ok = gar::core::graph::EvalAntecedent(
+                rules[i].antecedent, host_row.data(), attrs_, g_);
+          }
+          xok_dump[t] = x_ok ? 1 : 0;
+          if (!x_ok) continue;
+          ++n_x;
+          if (emit_head) {
+            head_src[head_size] = host_row[q.pu];
+            head_dst[head_size] = host_row[q.pv];
+            ++head_size;
+          }
+        }
       }
       st.embeddings = n_emb;
       st.x_satisfied = q.x_always_false ? 0 : n_x;
@@ -471,7 +504,7 @@ ChaseResult GpuChaseEngine::Run(const std::vector<GARule>& rules,
           }
         }
       }
-      if (dump) {
+      if (cfg.keep_matches) {
         auto& rm = result.matches[i];
         rm.n = q.n_nodes;
         rm.capped = match_capped != 0;

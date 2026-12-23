@@ -1,0 +1,20 @@
+rule:
+  id: r067_core_fw_recursive_0
+  name: r067_core_fw_recursive_0
+  labels:
+    fw_a_00: 64
+    fw_b_00: 65
+    fw_c_00: 66
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_00

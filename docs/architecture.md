@@ -110,13 +110,13 @@ An experiment configuration has several axes. A short method name must not hide 
 |---|---|---|
 | Mode | `chase`, `dep-only`, `agent`, `agent-batch` | Select the reasoning task |
 | Search direction | `forward`, `backward`, `hybrid`, `bidirectional`, `learned-strategy` | Select the executor and proof-search strategy |
-| Policy | `deterministic`, `random`, `uniform-random`, `hybrid`, `jev`, `learned`, `adaptive`, `replay` | Select ready actions |
+| Policy | `deterministic`, `random`, `uniform-random`, `hybrid`, `selective-hybrid`, `jev`, `learned`, `adaptive`, `replay` | Select ready actions |
 | Scorer | `exact`, `hdc`, `hdc-bit`, `null` | Compute candidate scores and symbolic admissibility |
 | Match engine | `cpu`, `gpu` | Select the pattern-matching backend |
 | Star order | `input`, `goal`, `learned` | Order rule-star expansion |
 | Guide or model | relevance model, proof-star model, initial LLM guide, PaperGuide | Supply optional learned or model-based guidance |
 
-The axes have compatibility constraints. Learned and adaptive policies require the exact scorer. Adaptive also requires an initial LLM guide. The current learned policy supports forward and backward directions, while adaptive supports forward only.
+The axes have compatibility constraints. Learned, selective-hybrid, and adaptive policies require the exact scorer. Adaptive also requires an initial LLM guide. The current learned policy supports forward and backward directions, while selective-hybrid and adaptive support forward only.
 
 A scorer is a replaceable component inside the agent decision path. It is not an independent reasoning algorithm.
 
@@ -216,7 +216,7 @@ Use forward execution for open link-prediction rules whose two head endpoints ar
 
 W is not a second policy queue. Revival is driven by arrived facts and producer liveness. Once all requirements of a suspended action hold, completion can derive its head without sending it through policy selection again.
 
-The ready heap uses guide priority as an optional first key. Deterministic policies then compare relevance, concrete goal binding, and selection priority; other policies retain their own priority semantics. Position or admissibility updates must preserve the existing guide value.
+The ready heap uses guide priority as an optional first key. Deterministic and learned policies then compare relevance and concrete goal binding before their policy-specific selection priority. Position or admissibility updates must preserve the existing guide value.
 
 ### Ordered action batches
 
@@ -232,7 +232,8 @@ Batch size one retains a heap-based fast path. Action batching must not be confu
 | `random` | Sample with seeded softmax over `total / tau` | Policy seed |
 | `uniform-random` | Sample uniformly and ignore every score | Policy seed |
 | `hybrid` | Hard-filter to admissible actions, then select the maximum total | None; no LLM call |
-| `learned` | Combine exact score and learned action-goal relevance | Exact scorer, relevance model, forward or backward |
+| `learned` | Preserve relevance and goal-binding tiers, then combine exact score and learned action-goal relevance within each tier | Exact scorer, relevance model, forward or backward |
+| `selective-hybrid` | Preserve relevance and goal-binding tiers; use a symbolic fallback or confident model prediction for the final priority within each tier | Exact scorer, relevance model, forward |
 | `jev` | Filter admissible actions, retain the handcrafted top-k, and rank them with JEV | JEV client, goal, graph, rules, and dependency graph |
 | `adaptive` | Use deterministic fallback until an initial LLM guide activates learned selection | Exact scorer, relevance model, initial LLM guide, forward |
 | `replay` | Reproduce recorded action IDs | Replay trace; intended for debugging |
@@ -334,13 +335,13 @@ There is no requirement for MatrixGraph to implement `GARAgentMatch`, and agent 
 
 `RelevanceModel` predicts action-goal relevance in `[0,1]`. Its input contains the HDC vector of the grounded consequent, the HDC goal vector, and the current handcrafted score. `LearnedPolicy` uses the prediction only for Top-k ordering.
 
-`PolicyTrace` records candidates and grounded derivation premises for training. `ProofDatasetBuilder` extracts proof-DAG distances and observed negative samples. `RelevanceTrainer` optimizes mean squared error. These types live under `core/engine/agent/learning` and use the same C++ encoding and inference code.
+`PolicyTrace` records candidates and grounded derivation premises for training. `ProofDatasetBuilder` extracts proof-DAG distances and observed negative samples. `RelevanceTrainer` optimizes mean squared error or within-goal pairwise ranking, with optional bounded negative sampling per positive. These types live under `core/engine/agent/learning` and use the same C++ encoding and inference code.
 
 The model loader checks the feature schema, HDC dimension, HDC seed, and graph fingerprint. A prediction is never logical evidence. The executor still checks every grounded precondition.
 
 ### Proof-star value models
 
-`ValueModel` predicts proof-star efficiency for star ordering. Its feature schema and training manifest are independent of the action-level relevance model.
+`ValueModel` predicts proof-star efficiency for star ordering. Its feature schema and training manifest are independent of the action-level relevance model. `--proof-star-baseline-quality-max Q` enables a selective gate: learned ordering is used only when the first baseline star's predicted efficiency is below `Q`. The default `-1` disables this gate, and `--proof-star-min-cost` remains a separate static-cost gate.
 
 ### ML predicates
 

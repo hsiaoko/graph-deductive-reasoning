@@ -17,6 +17,7 @@
 
 #include "agent_mode.h"
 #include "closure_output.h"
+#include "gar/core/agent/gpu_match.h"
 
 namespace gar_apps {
 namespace agent_batch {
@@ -34,6 +35,7 @@ struct TaskResult {
   std::uint64_t derived = 0;
   std::uint64_t evaluate_events = 0;
   double wall_seconds = 0.0;
+  double prepare_wall_ms = 0.0;
   std::string termination;
   std::string error;
 };
@@ -67,11 +69,13 @@ inline std::vector<Task> LoadTasks(const std::string& path) {
       task.spec = fields[0];
     } else {
       task.id = fields[0];
-      const auto spec = std::find_if(fields.begin() + 1, fields.end(),
+      const auto spec = std::find_if(fields.rbegin(), fields.rend(),
                                      [](const std::string& field) {
-        return field.find('(') != std::string::npos;
+        return field.find('(') != std::string::npos &&
+               field.find(',') != std::string::npos &&
+               field.find(')') != std::string::npos;
       });
-      if (spec == fields.end()) continue;
+      if (spec == fields.rend()) continue;
       task.spec = *spec;
     }
     tasks.push_back(std::move(task));
@@ -90,7 +94,7 @@ inline std::unordered_set<std::string> LoadGroundTruth(
   }
   std::string line;
   while (std::getline(input, line)) {
-    if (line.empty() || line.starts_with('#')) continue;
+    if (line.empty() || line.starts_with("# src\t")) continue;
     const auto fields = SplitTabs(line);
     if (fields.size() < 3) continue;
     facts.insert(fields[1] + "\t" + fields[0] + "\t" + fields[2]);
@@ -133,6 +137,14 @@ inline void WriteTaskOutputs(
     output << "evaluate_events: " << result.stats->evaluate_events << "\n"
            << "select_events: " << result.stats->select_events << "\n"
            << "candidate_caps: " << result.stats->candidate_caps << "\n";
+    if (!args.proof_star_model.empty()) {
+      output << "proof_star_estimated_cost: "
+             << result.stats->proof_star_estimated_cost << "\n"
+             << "proof_star_baseline_quality: "
+             << result.stats->proof_star_baseline_quality << "\n"
+             << "proof_star_active: "
+             << (result.stats->proof_star_active ? "true" : "false") << "\n";
+    }
   }
 }
 
@@ -142,7 +154,9 @@ inline TaskResult RunOne(
     const std::unordered_set<std::string>& ground_truth,
     const std::filesystem::path& output_root,
     const std::shared_ptr<gar::core::engine::agent::learning::RelevanceModel>&
-        relevance_model) {
+        relevance_model,
+    const std::shared_ptr<gar::core::engine::agent::GpuMatchContext>&
+        gpu_match_context) {
   namespace agent = gar::core::engine::agent;
   TaskResult out;
   out.id = task.id;
@@ -165,7 +179,8 @@ inline TaskResult RunOne(
                                        ? nullptr
                                        : &inputs.attrs,
                             inputs.rules, &inputs.ml_models);
-    const agent::ExecConfig config = MakeExecConfig(task_args);
+    agent::ExecConfig config = MakeExecConfig(task_args);
+    config.gpu_match_context = gpu_match_context;
     const auto started = std::chrono::steady_clock::now();
     const agent::AgentResult result = reasoning.Run(&state, goal, config);
     out.wall_seconds = std::chrono::duration<double>(
@@ -177,9 +192,14 @@ inline TaskResult RunOne(
     out.evaluate_events = result.stats.has_value()
                               ? result.stats->evaluate_events
                               : 0;
+    out.prepare_wall_ms = result.stats.has_value()
+                              ? result.stats->prepare_wall_ms
+                              : 0.0;
     if (!ground_truth.empty()) {
       for (const auto& edge : result.derived) {
         if (!ground_truth.contains(FactKey(graph, edge))) {
+          std::cerr << "[gar_agent_batch] unsound fact: "
+                    << FactKey(graph, edge) << "\n";
           out.sound = false;
           break;
         }
@@ -200,6 +220,8 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
   }
   const auto started = std::chrono::steady_clock::now();
   FullDeduceInputs inputs = LoadFullDeduceInputs(io, "gar_agent_batch");
+  const double input_load_wall_seconds = std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - started).count();
   const std::vector<Task> tasks = LoadTasks(args.tasks_path);
   if (tasks.empty()) throw std::runtime_error("no goals in tasks file");
 
@@ -214,7 +236,8 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
   std::shared_ptr<gar::core::engine::agent::learning::RelevanceModel>
       relevance_model;
   if ((args.policy == gar::core::engine::agent::PolicyKind::kLearned ||
-       args.policy == gar::core::engine::agent::PolicyKind::kAdaptive) &&
+       args.policy == gar::core::engine::agent::PolicyKind::kAdaptive ||
+       args.policy == gar::core::engine::agent::PolicyKind::kSelectiveHybrid) &&
       !args.relevance_model.empty()) {
     relevance_model =
         std::make_shared<gar::core::engine::agent::learning::RelevanceModel>(
@@ -222,12 +245,22 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
                 args.relevance_model));
     const auto& metadata = relevance_model->metadata();
     if (metadata.dim != args.hdc_dim || metadata.hdc_seed != args.HdcSeed() ||
-        metadata.graph_fingerprint !=
-            gar::core::engine::agent::GraphFingerprint(inputs.graph)) {
+        (!args.allow_mixed_graph_fingerprints &&
+         metadata.graph_fingerprint !=
+             gar::core::engine::agent::GraphFingerprint(inputs.graph))) {
       throw std::invalid_argument(
           "relevance model does not match the graph or HDC configuration");
     }
   }
+
+  const auto gpu_context_started = std::chrono::steady_clock::now();
+  std::shared_ptr<gar::core::engine::agent::GpuMatchContext> gpu_match_context;
+  if (args.engine == gar::core::engine::agent::MatchEngine::kGpu) {
+    gpu_match_context = gar::core::engine::agent::CreateGpuMatchContext(
+        inputs.graph);
+  }
+  const double gpu_context_wall_seconds = std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - gpu_context_started).count();
 
   std::vector<TaskResult> results(tasks.size());
   std::atomic<std::size_t> next{0};
@@ -239,7 +272,7 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
       if (index >= tasks.size()) return;
       results[index] = RunOne(tasks[index], args, inputs, dependency_graph,
                               ground_truth, std::filesystem::path(io.out_root),
-                              relevance_model);
+                              relevance_model, gpu_match_context);
     }
   };
   std::vector<std::thread> threads;
@@ -252,12 +285,14 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
   std::size_t errors = 0;
   std::uint64_t derived = 0;
   std::uint64_t evaluations = 0;
+  double prepare_wall_ms = 0.0;
   for (const auto& result : results) {
     hits += result.goal_derived;
     soundness_failures += !result.sound;
     errors += !result.error.empty();
     derived += result.derived;
     evaluations += result.evaluate_events;
+    prepare_wall_ms += result.prepare_wall_ms;
   }
   const double wall = std::chrono::duration<double>(
                           std::chrono::steady_clock::now() - started)
@@ -276,6 +311,9 @@ inline int Run(const FullDeduceArgs& io, const AgentModeArgs& args) {
          << "tasks: " << tasks.size() << "\n"
          << "workers: " << worker_count << "\n"
          << "wall_seconds: " << wall << "\n"
+         << "input_load_wall_seconds: " << input_load_wall_seconds << "\n"
+         << "gpu_context_wall_seconds: " << gpu_context_wall_seconds << "\n"
+         << "prepare_wall_ms: " << prepare_wall_ms << "\n"
          << "goal_hits: " << hits << "\n"
          << "soundness_failures: " << soundness_failures << "\n"
          << "errors: " << errors << "\n"

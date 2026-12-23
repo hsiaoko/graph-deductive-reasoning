@@ -1,0 +1,29 @@
+rule:
+  id: gar_049305
+  name: drug-drug_sleep_disorder(x0:drug,x1:drug) ∧ drug-drug_reproductive_system_disease^-1(x1:drug,x2:drug) → drug-drug_urinary_system_disease(x0:drug,x2:drug)
+  labels:
+    drug: 2
+    drug-drug_urinary_system_disease: 38
+    drug-drug_reproductive_system_disease^-1: 81
+    drug-drug_sleep_disorder: 33
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_urinary_system_disease
+  quality:
+    support: 58393
+    confidence: 0.31405398718893363
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

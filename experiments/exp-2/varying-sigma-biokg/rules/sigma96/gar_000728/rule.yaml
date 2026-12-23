@@ -1,0 +1,26 @@
+rule:
+  id: gar_000728
+  name: drug-drug_hypospadias(x0:drug,x1:drug) → drug-drug_musculoskeletal_system_disease(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_musculoskeletal_system_disease: 22
+    drug-drug_hypospadias: 16
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_musculoskeletal_system_disease
+  quality:
+    support: 218
+    confidence: 0.74657534246575341
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

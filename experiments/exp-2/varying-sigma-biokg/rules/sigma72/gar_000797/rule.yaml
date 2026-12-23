@@ -1,0 +1,26 @@
+rule:
+  id: gar_000797
+  name: drug-drug_irritable_bowel_syndrome(x0:drug,x1:drug) → drug-drug_integumentary_system_disease(x0:drug,x1:drug)
+  labels:
+    drug-drug_integumentary_system_disease: 19
+    drug: 2
+    drug-drug_irritable_bowel_syndrome: 20
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_integumentary_system_disease
+  quality:
+    support: 6954
+    confidence: 0.81543151969981242
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

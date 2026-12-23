@@ -1,0 +1,20 @@
+rule:
+  id: r120_fw_base_7
+  name: r120_fw_base_7
+  labels:
+    fw_b_07: 86
+    fw_c_07: 87
+    fw_a_07: 85
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_07

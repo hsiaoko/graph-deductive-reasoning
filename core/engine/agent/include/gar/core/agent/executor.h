@@ -7,6 +7,7 @@
 // (ExecKit collaborators, per-goal AgentContext).
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -25,6 +26,8 @@
 namespace gar::core::engine {
 namespace agent {
 
+class GpuMatchContext;
+
 // Per-goal run context, built by ReasoningAgent.
 struct AgentContext {
   const gar::core::analysis::DependencyGraph* dg;
@@ -37,6 +40,7 @@ struct ExecConfig {
   std::uint64_t budget = 100;
   std::uint32_t batch_size = 1;
   MatchEngine engine = MatchEngine::kCpu;
+  std::shared_ptr<GpuMatchContext> gpu_match_context;
   std::uint32_t match_cap_per_rule = 256;
   std::uint64_t seed = 42;
   // Wall-clock limit in seconds (0 = off). Checked inside the executor
@@ -68,6 +72,9 @@ struct ExecConfig {
   // star and blends efficiency into the remainder. Zero preserves baseline.
   double proof_star_weight = 0.0;
   double proof_star_min_cost = 0.0;
+  // When nonnegative, learned ordering is used only if the first baseline
+  // star's predicted proof efficiency is below this value.
+  double proof_star_baseline_quality_max = -1.0;
   // Optional decision replay trace. Every chosen action is recorded; sampled
   // states additionally include their best unchosen ready actions.
   std::string decision_trace_path;
@@ -196,6 +203,7 @@ struct AgentResult {
     double partial_grow_wall_ms = 0.0;
     double revival_wall_ms = 0.0;
     double proof_star_estimated_cost = 0.0;
+    double proof_star_baseline_quality = 0.0;
     bool proof_star_active = false;
     std::vector<std::string> trace;
   };

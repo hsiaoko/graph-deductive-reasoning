@@ -1,0 +1,33 @@
+rule:
+  id: r372_near_l4_f1_a2_t50
+  name: r372_near_l4_f1_a2_t50
+  labels:
+    fw_a_01: 67
+    fw_b_01: 68
+    fw_c_01: 69
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    - id: 4
+    pivot:
+    - 0
+    - 4
+  consequent:
+    kind: edge
+    src: 0
+    dst: 4
+    label: fw_c_01
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_2
+    op: '>='
+    rhs:
+      var: 3
+      attr: dense_2
+    threshold: 0.5

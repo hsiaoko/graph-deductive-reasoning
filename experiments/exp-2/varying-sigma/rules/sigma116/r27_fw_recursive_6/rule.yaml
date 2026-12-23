@@ -1,0 +1,19 @@
+rule:
+  id: r27_fw_recursive_6
+  name: r27_fw_recursive_6
+  labels:
+    fw_b_06: 83
+    fw_c_06: 84
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_06

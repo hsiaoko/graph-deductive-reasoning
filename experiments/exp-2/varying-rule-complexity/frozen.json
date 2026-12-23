@@ -1,0 +1,485 @@
+{
+  "csrs": {
+    "0.2": "/ssd_data/zhuxk/graphs/KG/synth_100m_1b_hdc/scalability/scale02/immutable_csr_v2",
+    "1.0": "/ssd_data/zhuxk/graphs/KG/synth_100m_1b_hdc/immutable_csr"
+  },
+  "dataset": "/ssd_data/zhuxk/graphs/KG/synth_100m_1b_hdc",
+  "levels": [
+    {
+      "extra_predicates": [],
+      "extra_threshold": 0.05,
+      "level": 0,
+      "pattern_edges": 2,
+      "rule_id": "C0_sim_recursive_0",
+      "sha256": "b77afc974d698008b89361e6d123901132993dddd5ea743165ea118db50e2a39",
+      "similarity_predicates": 1
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 1,
+      "pattern_edges": 2,
+      "rule_id": "C1_sim_recursive_0",
+      "sha256": "892d7cab6da6beb86b08bbefe3cf32e52618bc0a303ef6b405530419c8c8d3c2",
+      "similarity_predicates": 2
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 2,
+      "pattern_edges": 2,
+      "rule_id": "C2_sim_recursive_0",
+      "sha256": "18af04b534728d5f09cd0a7e22f4bb88ab8c110eae4534d2847f496395f98118",
+      "similarity_predicates": 3
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 3,
+      "pattern_edges": 2,
+      "rule_id": "C3_sim_recursive_0",
+      "sha256": "61cb9519ee3feec386bc16e57aa29515016978601bb0b6f29a697ef715e91323",
+      "similarity_predicates": 4
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 1,
+          "rhs_var": 2
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 4,
+      "pattern_edges": 2,
+      "rule_id": "C4_sim_recursive_0",
+      "sha256": "c95d0b5d802ae44c6bed3d0fe8bf5eeca6405b02dd629ef1ee0fc3fa874aa791",
+      "similarity_predicates": 5
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 5,
+      "pattern_edges": 2,
+      "rule_id": "C5_sim_recursive_0",
+      "sha256": "74d77b3b98302c95b33b71e1a4cc5308919a26f56bd76379221c369aab653fcd",
+      "similarity_predicates": 6
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_0",
+          "lhs_var": 0,
+          "rhs_var": 1
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 6,
+      "pattern_edges": 2,
+      "rule_id": "C6_sim_recursive_0",
+      "sha256": "9a01237751b7fa224ea24ff530a57fbf0cb3ac68cdfbd114d5feb7c2a9eacd3c",
+      "similarity_predicates": 7
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_0",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_1",
+          "lhs_var": 0,
+          "rhs_var": 1
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 7,
+      "pattern_edges": 2,
+      "rule_id": "C7_sim_recursive_0",
+      "sha256": "77d6d3d620f606f855e113a391b3654170a18151d82306d77f79022c3998f712",
+      "similarity_predicates": 8
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_0",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_1",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 0,
+          "rhs_var": 1
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 8,
+      "pattern_edges": 2,
+      "rule_id": "C8_sim_recursive_0",
+      "sha256": "c6db82e590d299865c3d2257e6677380ddfa68faf851ade27ee256603830159f",
+      "similarity_predicates": 9
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_0",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_1",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 0,
+          "rhs_var": 1
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 9,
+      "pattern_edges": 2,
+      "rule_id": "C9_sim_recursive_0",
+      "sha256": "6cb042ad2dcd6a02dea9a99f99fac2673488c7256450cd4aab09761bbf2b5756",
+      "similarity_predicates": 10
+    },
+    {
+      "extra_predicates": [
+        {
+          "attr": "dense_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "random_1",
+          "lhs_var": 1,
+          "rhs_var": 2
+        },
+        {
+          "attr": "dense_0",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_1",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_2",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "dense_3",
+          "lhs_var": 0,
+          "rhs_var": 1
+        },
+        {
+          "attr": "random_0",
+          "lhs_var": 0,
+          "rhs_var": 1
+        }
+      ],
+      "extra_threshold": 0.05,
+      "level": 10,
+      "pattern_edges": 2,
+      "rule_id": "C10_sim_recursive_0",
+      "sha256": "bd7362892abd95ccfe3b7c72599ce93a319cd5b7e8698ef475fc987adf8d5643",
+      "similarity_predicates": 11
+    }
+  ],
+  "pilot_goals": [
+    "sim_0_7",
+    "sim_0_11"
+  ],
+  "pilot_levels": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "proof_predicate_audit": [
+    {
+      "attr": "dense_1",
+      "lhs_var": 1,
+      "minimum_proof_jaccard": 0.125,
+      "rhs_var": 2,
+      "threshold": 0.05
+    },
+    {
+      "attr": "dense_2",
+      "lhs_var": 1,
+      "minimum_proof_jaccard": 0.12,
+      "rhs_var": 2,
+      "threshold": 0.05
+    },
+    {
+      "attr": "dense_3",
+      "lhs_var": 1,
+      "minimum_proof_jaccard": 0.15384615384615385,
+      "rhs_var": 2,
+      "threshold": 0.05
+    },
+    {
+      "attr": "random_0",
+      "lhs_var": 1,
+      "minimum_proof_jaccard": 0.19047619047619047,
+      "rhs_var": 2,
+      "threshold": 0.05
+    },
+    {
+      "attr": "random_1",
+      "lhs_var": 1,
+      "minimum_proof_jaccard": 0.24,
+      "rhs_var": 2,
+      "threshold": 0.05
+    },
+    {
+      "attr": "dense_0",
+      "lhs_var": 0,
+      "minimum_proof_jaccard": 0.10526315789473684,
+      "rhs_var": 1,
+      "threshold": 0.05
+    },
+    {
+      "attr": "dense_1",
+      "lhs_var": 0,
+      "minimum_proof_jaccard": 0.16666666666666666,
+      "rhs_var": 1,
+      "threshold": 0.05
+    },
+    {
+      "attr": "dense_2",
+      "lhs_var": 0,
+      "minimum_proof_jaccard": 0.15384615384615385,
+      "rhs_var": 1,
+      "threshold": 0.05
+    },
+    {
+      "attr": "dense_3",
+      "lhs_var": 0,
+      "minimum_proof_jaccard": 0.14814814814814814,
+      "rhs_var": 1,
+      "threshold": 0.05
+    },
+    {
+      "attr": "random_0",
+      "lhs_var": 0,
+      "minimum_proof_jaccard": 0.17391304347826086,
+      "rhs_var": 1,
+      "threshold": 0.05
+    }
+  ],
+  "semantics": "one recursive rule per cell; predicate cost varies",
+  "source_rule": "/ssd_data/zhuxk/graphs/KG/synth_100m_1b_hdc/rules/all/sim_jaccard_0",
+  "source_rule_sha256": "b76573de566cba213b5fcb0928b81987abdfb8428907153e8ebedf5bcd544787"
+}

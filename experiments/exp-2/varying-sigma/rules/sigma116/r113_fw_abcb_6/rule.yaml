@@ -1,0 +1,22 @@
+rule:
+  id: r113_fw_abcb_6
+  name: r113_fw_abcb_6
+  labels:
+    fw_c_06: 84
+    fw_b_06: 83
+    fw_a_06: 82
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    - id: 4
+    pivot:
+    - 0
+    - 4
+  consequent:
+    kind: edge
+    src: 0
+    dst: 4
+    label: fw_c_06

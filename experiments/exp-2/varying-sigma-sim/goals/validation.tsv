@@ -1,0 +1,9 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+sim_0_18	round2	2	sim_p_00	66666828	66666833	sim_p_00(entity:66666828,entity:66666833)	similarity	validation
+sim_0_10	deep	4	sim_p_00	66666724	66666733	sim_p_00(entity:66666724,entity:66666733)	similarity	validation
+sim_1_6	round2	2	sim_p_01	75000025	75000030	sim_p_01(entity:75000025,entity:75000030)	similarity	validation
+sim_1_22	deep	4	sim_p_01	75000193	75000202	sim_p_01(entity:75000193,entity:75000202)	similarity	validation
+sim_2_6	round2	2	sim_p_02	83333358	83333363	sim_p_02(entity:83333358,entity:83333363)	similarity	validation
+sim_2_10	deep	4	sim_p_02	83333390	83333399	sim_p_02(entity:83333390,entity:83333399)	similarity	validation
+sim_3_6	round2	2	sim_p_03	91666691	91666696	sim_p_03(entity:91666691,entity:91666696)	similarity	validation
+sim_3_10	deep	4	sim_p_03	91666723	91666732	sim_p_03(entity:91666723,entity:91666732)	similarity	validation

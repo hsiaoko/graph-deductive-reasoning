@@ -70,8 +70,10 @@ bool Earlier(const RankedCandidate& left, const RankedCandidate& right) {
   return left.action_id < right.action_id;
 }
 
-bool SameConfiguration(const PolicyTrace& left, const PolicyTrace& right) {
-  return left.graph_fingerprint == right.graph_fingerprint &&
+bool SameConfiguration(const PolicyTrace& left, const PolicyTrace& right,
+                       bool allow_mixed_graph_fingerprints) {
+  return (allow_mixed_graph_fingerprints ||
+          left.graph_fingerprint == right.graph_fingerprint) &&
          left.hdc.dim == right.hdc.dim && left.hdc.seed == right.hdc.seed &&
          left.scorer.alpha == right.scorer.alpha &&
          left.scorer.beta == right.scorer.beta &&
@@ -195,7 +197,9 @@ static RelevanceDataset BuildProofLabeledDataset(
       ++dataset.stats.discarded_traces;
       continue;
     }
-    if (!traces.empty() && !SameConfiguration(trace, traces.front())) {
+    if (!traces.empty() &&
+        !SameConfiguration(trace, traces.front(),
+                           config.allow_mixed_graph_fingerprints)) {
       throw std::invalid_argument(
           "all policy traces must share graph, HDC, and scorer configs");
     }

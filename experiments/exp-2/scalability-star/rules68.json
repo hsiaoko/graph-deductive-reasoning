@@ -1,0 +1,348 @@
+{
+  "mapping": [
+    {
+      "position": 0,
+      "rule_id": "r00_sim_inverse_2",
+      "source_id": "sim_inverse_2"
+    },
+    {
+      "position": 1,
+      "rule_id": "r01_fw_base_0",
+      "source_id": "fw_base_0"
+    },
+    {
+      "position": 2,
+      "rule_id": "r02_sim_upper_0",
+      "source_id": "sim_upper_0"
+    },
+    {
+      "position": 3,
+      "rule_id": "r03_fw_recursive_sim_7",
+      "source_id": "fw_recursive_sim_7"
+    },
+    {
+      "position": 4,
+      "rule_id": "r04_fw_recursive_sim_5",
+      "source_id": "fw_recursive_sim_5"
+    },
+    {
+      "position": 5,
+      "rule_id": "r05_fw_recursive_0",
+      "source_id": "fw_recursive_0"
+    },
+    {
+      "position": 6,
+      "rule_id": "r06_fw_cc_2",
+      "source_id": "fw_cc_2"
+    },
+    {
+      "position": 7,
+      "rule_id": "r07_sim_inverse_0",
+      "source_id": "sim_inverse_0"
+    },
+    {
+      "position": 8,
+      "rule_id": "r08_fw_recursive_sim_3",
+      "source_id": "fw_recursive_sim_3"
+    },
+    {
+      "position": 9,
+      "rule_id": "r09_fw_recursive_1",
+      "source_id": "fw_recursive_1"
+    },
+    {
+      "position": 10,
+      "rule_id": "r10_fw_base_sim_0",
+      "source_id": "fw_base_sim_0"
+    },
+    {
+      "position": 11,
+      "rule_id": "r11_fw_recursive_2",
+      "source_id": "fw_recursive_2"
+    },
+    {
+      "position": 12,
+      "rule_id": "r12_sim_alt_1",
+      "source_id": "sim_alt_1"
+    },
+    {
+      "position": 13,
+      "rule_id": "r13_mixed_2",
+      "source_id": "mixed_2"
+    },
+    {
+      "position": 14,
+      "rule_id": "r14_sim_jaccard_0",
+      "source_id": "sim_jaccard_0"
+    },
+    {
+      "position": 15,
+      "rule_id": "r15_fw_recursive_sim_1",
+      "source_id": "fw_recursive_sim_1"
+    },
+    {
+      "position": 16,
+      "rule_id": "r16_fw_recursive_sim_6",
+      "source_id": "fw_recursive_sim_6"
+    },
+    {
+      "position": 17,
+      "rule_id": "r17_fw_recursive_sim_0",
+      "source_id": "fw_recursive_sim_0"
+    },
+    {
+      "position": 18,
+      "rule_id": "r18_mixed_0",
+      "source_id": "mixed_0"
+    },
+    {
+      "position": 19,
+      "rule_id": "r19_fw_recursive_5",
+      "source_id": "fw_recursive_5"
+    },
+    {
+      "position": 20,
+      "rule_id": "r20_sim_jaccard_1",
+      "source_id": "sim_jaccard_1"
+    },
+    {
+      "position": 21,
+      "rule_id": "r21_fw_cc_4",
+      "source_id": "fw_cc_4"
+    },
+    {
+      "position": 22,
+      "rule_id": "r22_fw_recursive_4",
+      "source_id": "fw_recursive_4"
+    },
+    {
+      "position": 23,
+      "rule_id": "r23_fw_cc_0",
+      "source_id": "fw_cc_0"
+    },
+    {
+      "position": 24,
+      "rule_id": "r24_sim_alt_2",
+      "source_id": "sim_alt_2"
+    },
+    {
+      "position": 25,
+      "rule_id": "r25_fw_recursive_7",
+      "source_id": "fw_recursive_7"
+    },
+    {
+      "position": 26,
+      "rule_id": "r26_sim_upper_1",
+      "source_id": "sim_upper_1"
+    },
+    {
+      "position": 27,
+      "rule_id": "r27_fw_recursive_6",
+      "source_id": "fw_recursive_6"
+    },
+    {
+      "position": 28,
+      "rule_id": "r28_fw_recursive_sim_4",
+      "source_id": "fw_recursive_sim_4"
+    },
+    {
+      "position": 29,
+      "rule_id": "r29_fw_base_sim_6",
+      "source_id": "fw_base_sim_6"
+    },
+    {
+      "position": 30,
+      "rule_id": "r30_sim_jaccard_3",
+      "source_id": "sim_jaccard_3"
+    },
+    {
+      "position": 31,
+      "rule_id": "r31_sim_lower_1",
+      "source_id": "sim_lower_1"
+    },
+    {
+      "position": 32,
+      "rule_id": "r32_fw_base_sim_4",
+      "source_id": "fw_base_sim_4"
+    },
+    {
+      "position": 33,
+      "rule_id": "r33_fw_base_sim_5",
+      "source_id": "fw_base_sim_5"
+    },
+    {
+      "position": 34,
+      "rule_id": "r34_sim_pp_2",
+      "source_id": "sim_pp_2"
+    },
+    {
+      "position": 35,
+      "rule_id": "r35_sim_upper_3",
+      "source_id": "sim_upper_3"
+    },
+    {
+      "position": 36,
+      "rule_id": "r36_sim_lower_3",
+      "source_id": "sim_lower_3"
+    },
+    {
+      "position": 37,
+      "rule_id": "r37_sim_pp_1",
+      "source_id": "sim_pp_1"
+    },
+    {
+      "position": 38,
+      "rule_id": "r38_fw_base_6",
+      "source_id": "fw_base_6"
+    },
+    {
+      "position": 39,
+      "rule_id": "r39_fw_cc_1",
+      "source_id": "fw_cc_1"
+    },
+    {
+      "position": 40,
+      "rule_id": "r40_fw_cc_3",
+      "source_id": "fw_cc_3"
+    },
+    {
+      "position": 41,
+      "rule_id": "r41_fw_cc_7",
+      "source_id": "fw_cc_7"
+    },
+    {
+      "position": 42,
+      "rule_id": "r42_fw_recursive_sim_2",
+      "source_id": "fw_recursive_sim_2"
+    },
+    {
+      "position": 43,
+      "rule_id": "r43_mixed_1",
+      "source_id": "mixed_1"
+    },
+    {
+      "position": 44,
+      "rule_id": "r44_fw_base_2",
+      "source_id": "fw_base_2"
+    },
+    {
+      "position": 45,
+      "rule_id": "r45_sim_alt_0",
+      "source_id": "sim_alt_0"
+    },
+    {
+      "position": 46,
+      "rule_id": "r46_sim_jaccard_2",
+      "source_id": "sim_jaccard_2"
+    },
+    {
+      "position": 47,
+      "rule_id": "r47_sim_lower_0",
+      "source_id": "sim_lower_0"
+    },
+    {
+      "position": 48,
+      "rule_id": "r48_fw_cc_6",
+      "source_id": "fw_cc_6"
+    },
+    {
+      "position": 49,
+      "rule_id": "r49_sim_lower_2",
+      "source_id": "sim_lower_2"
+    },
+    {
+      "position": 50,
+      "rule_id": "r50_fw_base_7",
+      "source_id": "fw_base_7"
+    },
+    {
+      "position": 51,
+      "rule_id": "r51_fw_base_1",
+      "source_id": "fw_base_1"
+    },
+    {
+      "position": 52,
+      "rule_id": "r52_sim_pp_3",
+      "source_id": "sim_pp_3"
+    },
+    {
+      "position": 53,
+      "rule_id": "r53_sim_inverse_1",
+      "source_id": "sim_inverse_1"
+    },
+    {
+      "position": 54,
+      "rule_id": "r54_fw_base_3",
+      "source_id": "fw_base_3"
+    },
+    {
+      "position": 55,
+      "rule_id": "r55_mixed_3",
+      "source_id": "mixed_3"
+    },
+    {
+      "position": 56,
+      "rule_id": "r56_sim_pp_0",
+      "source_id": "sim_pp_0"
+    },
+    {
+      "position": 57,
+      "rule_id": "r57_fw_recursive_3",
+      "source_id": "fw_recursive_3"
+    },
+    {
+      "position": 58,
+      "rule_id": "r58_fw_base_5",
+      "source_id": "fw_base_5"
+    },
+    {
+      "position": 59,
+      "rule_id": "r59_fw_cc_5",
+      "source_id": "fw_cc_5"
+    },
+    {
+      "position": 60,
+      "rule_id": "r60_sim_upper_2",
+      "source_id": "sim_upper_2"
+    },
+    {
+      "position": 61,
+      "rule_id": "r61_fw_base_sim_2",
+      "source_id": "fw_base_sim_2"
+    },
+    {
+      "position": 62,
+      "rule_id": "r62_fw_base_sim_7",
+      "source_id": "fw_base_sim_7"
+    },
+    {
+      "position": 63,
+      "rule_id": "r63_fw_base_4",
+      "source_id": "fw_base_4"
+    },
+    {
+      "position": 64,
+      "rule_id": "r64_fw_base_sim_1",
+      "source_id": "fw_base_sim_1"
+    },
+    {
+      "position": 65,
+      "rule_id": "r65_sim_inverse_3",
+      "source_id": "sim_inverse_3"
+    },
+    {
+      "position": 66,
+      "rule_id": "r66_sim_alt_3",
+      "source_id": "sim_alt_3"
+    },
+    {
+      "position": 67,
+      "rule_id": "r67_fw_base_sim_3",
+      "source_id": "fw_base_sim_3"
+    }
+  ],
+  "order_seed": 20261214,
+  "rules": 68,
+  "sha256": "5597782eea7a4dae62055491fcea911cca531fc0c28190575cc6576f1545e41b",
+  "similarity_rules": 52
+}

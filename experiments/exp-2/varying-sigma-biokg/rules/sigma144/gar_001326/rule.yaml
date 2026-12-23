@@ -1,0 +1,26 @@
+rule:
+  id: gar_001326
+  name: drug-drug_fungal_infectious_disease^-1(x0:drug,x1:drug) → drug-drug_acquired_metabolic_disease(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_acquired_metabolic_disease: 2
+    drug-drug_fungal_infectious_disease^-1: 63
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_acquired_metabolic_disease
+  quality:
+    support: 24424
+    confidence: 0.67630281885141497
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

@@ -103,7 +103,17 @@ RelevanceTrainingReport RelevanceTrainer::Train(
       const auto it = neg.find(key);
       if (it == neg.end()) continue;
       for (std::size_t p : pidx) {
-        for (std::size_t n : it->second) pairs.emplace_back(p, n);
+        const auto& negatives = it->second;
+        const std::size_t count = config_.pairs_per_positive == 0
+                                      ? negatives.size()
+                                      : std::min(negatives.size(),
+                                                 config_.pairs_per_positive);
+        for (std::size_t i = 0; i < count; ++i) {
+          const std::size_t index = config_.pairs_per_positive == 0
+                                        ? i
+                                        : i * negatives.size() / count;
+          pairs.emplace_back(p, negatives[index]);
+        }
       }
     }
     report.pairs = pairs.size();

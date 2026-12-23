@@ -1,0 +1,26 @@
+rule:
+  id: gar_000513
+  name: protein-protein_reaction^-1(x0:protein,x1:protein) → protein-protein_binding(x0:protein,x1:protein)
+  labels:
+    protein: 1
+    protein-protein_binding: 45
+    protein-protein_reaction^-1: 101
+  pattern:
+    nodes:
+      - id: 0
+        label: protein
+      - id: 1
+        label: protein
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: protein-protein_binding
+  quality:
+    support: 166986
+    confidence: 0.47365733833315371
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

@@ -1,0 +1,29 @@
+rule:
+  id: gar_031157
+  name: drug-drug_polycystic_ovary_syndrome^-1(x0:drug,x1:drug) ∧ drug-drug_chromosomal_disease(x1:drug,x2:drug) → drug-drug_reproductive_system_disease(x0:drug,x2:drug)
+  labels:
+    drug: 2
+    drug-drug_reproductive_system_disease: 30
+    drug-drug_chromosomal_disease: 7
+    drug-drug_polycystic_ovary_syndrome^-1: 78
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_reproductive_system_disease
+  quality:
+    support: 384
+    confidence: 0.41379310344827586
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

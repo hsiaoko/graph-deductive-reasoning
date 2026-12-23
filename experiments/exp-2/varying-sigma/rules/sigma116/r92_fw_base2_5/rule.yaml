@@ -1,0 +1,21 @@
+rule:
+  id: r92_fw_base2_5
+  name: r92_fw_base2_5
+  labels:
+    fw_c_05: 81
+    fw_b_05: 80
+    fw_a_05: 79
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_05

@@ -1,0 +1,26 @@
+rule:
+  id: gar_000536
+  name: drug-drug_bacterial_infectious_disease(x0:drug,x1:drug) → drug-drug_cardiovascular_system_disease(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_cardiovascular_system_disease: 6
+    drug-drug_bacterial_infectious_disease: 3
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_cardiovascular_system_disease
+  quality:
+    support: 15990
+    confidence: 0.86180877438827208
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

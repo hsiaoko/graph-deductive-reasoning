@@ -1,0 +1,26 @@
+rule:
+  id: gar_001151
+  name: protein-protein_expression(x0:protein,x1:protein) → protein-protein_activation(x0:protein,x1:protein)
+  labels:
+    protein: 1
+    protein-protein_activation: 44
+    protein-protein_expression: 47
+  pattern:
+    nodes:
+      - id: 0
+        label: protein
+      - id: 1
+        label: protein
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: protein-protein_activation
+  quality:
+    support: 1112
+    confidence: 0.56967213114754101
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

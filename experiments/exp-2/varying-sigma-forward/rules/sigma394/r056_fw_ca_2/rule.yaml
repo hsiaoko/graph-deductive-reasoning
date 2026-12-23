@@ -1,0 +1,19 @@
+rule:
+  id: r056_fw_ca_2
+  name: r056_fw_ca_2
+  labels:
+    fw_a_02: 70
+    fw_c_02: 72
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_02

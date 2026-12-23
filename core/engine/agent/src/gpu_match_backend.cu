@@ -34,6 +34,16 @@ void CheckCuda(cudaError_t status, const char* operation) {
   }
 }
 
+int PositiveLaunchEnv(const char* name, int fallback, int maximum) {
+  const char* text = std::getenv(name);
+  if (text == nullptr) return fallback;
+  const int value = std::atoi(text);
+  if (value <= 0 || value > maximum) {
+    throw std::runtime_error(std::string("invalid ") + name + ": " + text);
+  }
+  return value;
+}
+
 struct SlotView {
   const std::uint64_t* base_pairs = nullptr;
   const std::uint64_t* delta_pairs = nullptr;
@@ -90,6 +100,73 @@ __host__ __device__ std::uint64_t PackPair(std::uint32_t src,
                                             std::uint32_t dst) {
   return (static_cast<std::uint64_t>(src) << 32) | dst;
 }
+
+}  // namespace
+
+class GpuMatchContext {
+ public:
+  explicit GpuMatchContext(const gar::core::graph::Graph& graph)
+      : host_pairs_(graph.BaseRelPairs()), slots_(graph.num_slots()) {
+    CheckCuda(cudaStreamCreate(&stream_), "create shared graph stream");
+    for (std::uint32_t slot = 0; slot < graph.num_slots(); ++slot) {
+      const auto& pairs = host_pairs_[slot];
+      if (!pairs.empty()) {
+        slots_[slot].base_pairs.Init(
+            Buffer<std::uint64_t>{const_cast<std::uint64_t*>(pairs.data()),
+                                  sizeof(std::uint64_t) * pairs.size()},
+            stream_);
+      }
+    }
+    CheckCuda(cudaStreamSynchronize(stream_), "initialize shared graph");
+  }
+
+  GpuMatchContext(const GpuMatchContext&) = delete;
+  GpuMatchContext& operator=(const GpuMatchContext&) = delete;
+
+  ~GpuMatchContext() {
+    if (stream_ != nullptr) cudaStreamDestroy(stream_);
+  }
+
+  bool Matches(const gar::core::graph::Graph& graph) const {
+    return &host_pairs_ == &graph.BaseRelPairs();
+  }
+
+  const std::uint64_t* BasePairs(std::uint32_t slot) const {
+    return slots_[slot].base_pairs.GetPtr();
+  }
+
+  std::uint32_t BaseCount(std::uint32_t slot) const {
+    return static_cast<std::uint32_t>(host_pairs_[slot].size());
+  }
+
+  std::pair<std::uint32_t, std::uint32_t> BaseRange(
+      std::uint32_t slot, std::optional<std::uint32_t> anchor) const {
+    const auto& pairs = host_pairs_[slot];
+    if (!anchor.has_value()) {
+      return {0, static_cast<std::uint32_t>(pairs.size())};
+    }
+    const auto begin =
+        std::lower_bound(pairs.begin(), pairs.end(), PackPair(*anchor, 0));
+    const auto end = std::lower_bound(
+        pairs.begin(), pairs.end(),
+        *anchor == std::numeric_limits<std::uint32_t>::max()
+            ? std::numeric_limits<std::uint64_t>::max()
+            : PackPair(*anchor + 1, 0));
+    return {static_cast<std::uint32_t>(begin - pairs.begin()),
+            static_cast<std::uint32_t>(end - begin)};
+  }
+
+ private:
+  struct SlotStorage {
+    DeviceOwnedBuffer<std::uint64_t> base_pairs;
+  };
+
+  const std::vector<std::vector<std::uint64_t>>& host_pairs_;
+  std::vector<SlotStorage> slots_;
+  cudaStream_t stream_ = nullptr;
+};
+
+namespace {
 
 __device__ std::uint32_t FlipSlot(std::uint32_t slot,
                                   std::uint32_t num_relations) {
@@ -500,20 +577,20 @@ struct PreparedPattern {
 
 class GpuAgentGraph {
  public:
-  explicit GpuAgentGraph(const gar::core::graph::Graph& graph)
-      : graph_(graph), storage_(graph.num_slots()), views_(graph.num_slots()) {
+  explicit GpuAgentGraph(const gar::core::graph::Graph& graph,
+                         std::shared_ptr<GpuMatchContext> context)
+      : graph_(graph),
+        context_(context != nullptr ? std::move(context)
+                                    : CreateGpuMatchContext(graph)),
+        storage_(graph.num_slots()),
+        views_(graph.num_slots()) {
+    if (!context_->Matches(graph)) {
+      throw std::invalid_argument("GPU match context belongs to another graph");
+    }
     CheckCuda(cudaStreamCreate(&stream_), "create stream");
     for (std::uint32_t slot = 0; slot < graph.num_slots(); ++slot) {
-      const auto& pairs = graph.RelationPairs(slot);
-      storage_[slot].host_base = pairs;
-      if (!pairs.empty()) {
-        storage_[slot].base_pairs.Init(
-            Buffer<std::uint64_t>{const_cast<std::uint64_t*>(pairs.data()),
-                                  sizeof(std::uint64_t) * pairs.size()},
-            stream_);
-      }
-      views_[slot].base_pairs = storage_[slot].base_pairs.GetPtr();
-      views_[slot].base_count = static_cast<std::uint32_t>(pairs.size());
+      views_[slot].base_pairs = context_->BasePairs(slot);
+      views_[slot].base_count = context_->BaseCount(slot);
     }
     CheckCuda(cudaMalloc(&device_views_, sizeof(SlotView) * views_.size()),
               "allocate slot views");
@@ -541,7 +618,7 @@ class GpuAgentGraph {
 
   std::pair<std::uint32_t, std::uint32_t> BaseRange(
       std::uint32_t slot, std::optional<std::uint32_t> anchor) const {
-    return Range(storage_[slot].host_base, anchor);
+    return context_->BaseRange(slot, anchor);
   }
 
   std::pair<std::uint32_t, std::uint32_t> DeltaRange(
@@ -606,13 +683,12 @@ class GpuAgentGraph {
   }
 
   struct SlotStorage {
-    DeviceOwnedBuffer<std::uint64_t> base_pairs;
     DeviceOwnedBuffer<std::uint64_t> delta_pairs;
-    std::vector<std::uint64_t> host_base;
     std::vector<std::uint64_t> host_delta;
   };
 
   const gar::core::graph::Graph& graph_;
+  std::shared_ptr<GpuMatchContext> context_;
   std::vector<SlotStorage> storage_;
   std::vector<SlotView> views_;
   SlotView* device_views_ = nullptr;
@@ -627,8 +703,9 @@ struct JobWorkspace {
 
 class GpuMatchBackend final : public MatchBackend {
  public:
-  explicit GpuMatchBackend(const gar::core::graph::Graph& graph)
-      : graph_(graph) {}
+  explicit GpuMatchBackend(const gar::core::graph::Graph& graph,
+                           std::shared_ptr<GpuMatchContext> context)
+      : graph_(graph, std::move(context)) {}
 
   ~GpuMatchBackend() override {
     if (host_results_ != nullptr) cudaFreeHost(host_results_);
@@ -637,6 +714,182 @@ class GpuMatchBackend final : public MatchBackend {
   std::vector<MatchResult> RunBatch(
       const std::vector<MatchRequest>& requests) override {
     graph_.FlushPending();
+    std::vector<MatchResult> results(requests.size());
+    std::vector<DisconnectedState> disconnected(requests.size());
+    std::vector<MatchRequest> component_requests;
+    std::vector<RequestPart> request_parts;
+    for (std::size_t i = 0; i < requests.size(); ++i) {
+      std::vector<PatternComponent> components = Decompose(requests[i].spec);
+      if (components.size() <= 1) {
+        component_requests.push_back(requests[i]);
+        request_parts.push_back({i, 0});
+        continue;
+      }
+      disconnected[i].components = std::move(components);
+      disconnected[i].matches.resize(disconnected[i].components.size());
+      for (std::size_t ci = 0; ci < disconnected[i].components.size(); ++ci) {
+        component_requests.push_back(
+            MakeComponentRequest(requests[i], disconnected[i].components[ci]));
+        request_parts.push_back({i, ci});
+      }
+    }
+
+    std::vector<MatchResult> component_results =
+        RunConnectedBatch(component_requests);
+    for (std::size_t i = 0; i < component_results.size(); ++i) {
+      const RequestPart& part = request_parts[i];
+      if (disconnected[part.request].components.empty()) {
+        results[part.request] = std::move(component_results[i]);
+      } else {
+        disconnected[part.request].matches[part.component] =
+            std::move(component_results[i]);
+      }
+    }
+    for (std::size_t i = 0; i < requests.size(); ++i) {
+      if (!disconnected[i].components.empty()) {
+        JoinComponents(disconnected[i], requests[i].spec.num_vertices,
+                       requests[i].cap, &results[i]);
+      }
+    }
+    return results;
+  }
+
+  void CommitDerived(
+      const gar::core::graph::DerivedEdge& derived) override {
+    graph_.CommitDerived(derived);
+  }
+
+ private:
+  struct PatternComponent {
+    gar::core::graph::PatternSpec spec;
+    std::vector<std::uint32_t> vertices;
+    std::vector<std::uint32_t> edges;
+  };
+
+  struct DisconnectedState {
+    std::vector<PatternComponent> components;
+    std::vector<MatchResult> matches;
+  };
+
+  struct RequestPart {
+    std::size_t request;
+    std::size_t component;
+  };
+
+  static std::vector<PatternComponent> Decompose(
+      const gar::core::graph::PatternSpec& spec) {
+    std::vector<std::vector<std::uint32_t>> adjacency(spec.num_vertices);
+    for (const auto& edge : spec.edges) {
+      adjacency[edge[0]].push_back(edge[1]);
+      adjacency[edge[1]].push_back(edge[0]);
+    }
+    std::vector<PatternComponent> components;
+    std::vector<std::uint32_t> component_of(spec.num_vertices);
+    std::vector<char> visited(spec.num_vertices, 0);
+    for (std::uint32_t root = 0; root < spec.num_vertices; ++root) {
+      if (visited[root]) continue;
+      PatternComponent component;
+      std::vector<std::uint32_t> stack = {root};
+      visited[root] = 1;
+      while (!stack.empty()) {
+        const std::uint32_t vertex = stack.back();
+        stack.pop_back();
+        component_of[vertex] = static_cast<std::uint32_t>(components.size());
+        component.vertices.push_back(vertex);
+        for (const std::uint32_t other : adjacency[vertex]) {
+          if (!visited[other]) {
+            visited[other] = 1;
+            stack.push_back(other);
+          }
+        }
+      }
+      std::sort(component.vertices.begin(), component.vertices.end());
+      component.spec.num_vertices =
+          static_cast<std::uint32_t>(component.vertices.size());
+      components.push_back(std::move(component));
+    }
+    for (std::size_t ci = 0; ci < components.size(); ++ci) {
+      PatternComponent& component = components[ci];
+      std::vector<std::uint32_t> local(spec.num_vertices);
+      for (std::size_t v = 0; v < component.vertices.size(); ++v) {
+        local[component.vertices[v]] = static_cast<std::uint32_t>(v);
+      }
+      for (std::size_t edge = 0; edge < spec.edges.size(); ++edge) {
+        const auto& [src, dst, slot] = spec.edges[edge];
+        if (component_of[src] != ci) continue;
+        component.spec.edges.push_back({local[src], local[dst], slot});
+        component.edges.push_back(static_cast<std::uint32_t>(edge));
+      }
+    }
+    return components;
+  }
+
+  static MatchRequest MakeComponentRequest(
+      const MatchRequest& request, const PatternComponent& component) {
+    MatchRequest subrequest;
+    subrequest.spec = component.spec;
+    subrequest.cap = request.cap;
+    subrequest.group = request.group;
+    for (std::size_t v = 0; v < component.vertices.size(); ++v) {
+      const auto pin = request.pins.find(component.vertices[v]);
+      if (pin != request.pins.end()) {
+        subrequest.pins.emplace(static_cast<std::uint32_t>(v), pin->second);
+      }
+    }
+    if (request.seed.has_value()) {
+      const auto seed = std::find(component.edges.begin(), component.edges.end(),
+                                  request.seed->edge);
+      if (seed != component.edges.end()) {
+        subrequest.seed = request.seed;
+        subrequest.seed->edge =
+            static_cast<std::uint32_t>(seed - component.edges.begin());
+      }
+    }
+    return subrequest;
+  }
+
+  static void JoinComponents(const DisconnectedState& disconnected,
+                             std::uint32_t num_vertices, std::uint64_t cap,
+                             MatchResult* result) {
+    for (const MatchResult& match : disconnected.matches) {
+      if (match.embeddings.empty()) return;
+    }
+    std::vector<std::size_t> positions(disconnected.components.size(), 0);
+    std::vector<std::uint32_t> embedding(num_vertices);
+    std::uint64_t count = 0;
+    while (true) {
+      for (std::size_t ci = 0; ci < disconnected.components.size(); ++ci) {
+        const PatternComponent& component = disconnected.components[ci];
+        const std::vector<std::uint32_t>& matches =
+            disconnected.matches[ci].embeddings;
+        const std::uint32_t* local =
+            matches.data() + positions[ci] * component.vertices.size();
+        for (std::size_t v = 0; v < component.vertices.size(); ++v) {
+          embedding[component.vertices[v]] = local[v];
+        }
+      }
+      result->embeddings.insert(result->embeddings.end(), embedding.begin(),
+                                embedding.end());
+      ++count;
+      if (cap != 0 && count >= cap) {
+        result->capped = true;
+        return;
+      }
+      std::size_t ci = disconnected.components.size();
+      while (ci > 0) {
+        --ci;
+        const std::size_t num_matches =
+            disconnected.matches[ci].embeddings.size() /
+            disconnected.components[ci].vertices.size();
+        if (++positions[ci] < num_matches) break;
+        positions[ci] = 0;
+      }
+      if (ci == 0 && positions[0] == 0) return;
+    }
+  }
+
+  std::vector<MatchResult> RunConnectedBatch(
+      const std::vector<MatchRequest>& requests) {
     std::vector<MatchResult> results(requests.size());
     std::size_t begin = 0;
     std::uint64_t chunk_values = 0;
@@ -656,12 +909,6 @@ class GpuMatchBackend final : public MatchBackend {
     return results;
   }
 
-  void CommitDerived(
-      const gar::core::graph::DerivedEdge& derived) override {
-    graph_.CommitDerived(derived);
-  }
-
- private:
   const PreparedPattern& PreparePattern(
       const gar::core::graph::PatternSpec& spec,
       const std::optional<std::uint32_t> seed_edge = std::nullopt) {
@@ -702,9 +949,17 @@ class GpuMatchBackend final : public MatchBackend {
 
   void LaunchMatchJobs(std::size_t n_jobs, std::uint64_t total_work) {
     if (total_work == 0) return;
-    const std::uint64_t blocks =
-        std::min<std::uint64_t>(256, (total_work + 127) / 128);
-    MatchBatchKernel<<<static_cast<int>(blocks), 128, 0, graph_.stream()>>>(
+    const int block_dim = PositiveLaunchEnv("GAR_AGENT_GPU_BLOCK_DIM", 128, 1024);
+    const int grid_cap = PositiveLaunchEnv("GAR_AGENT_GPU_GRID_CAP", 256, 1 << 20);
+    const std::uint64_t blocks = std::min<std::uint64_t>(
+        grid_cap, (total_work + block_dim - 1) / block_dim);
+    if (std::getenv("GAR_DEBUG_GPU_LAUNCH") != nullptr) {
+      std::fprintf(stderr,
+                   "[agent-gpu-launch] jobs=%zu total_work=%llu grid=%llu block=%d\n",
+                   n_jobs, static_cast<unsigned long long>(total_work),
+                   static_cast<unsigned long long>(blocks), block_dim);
+    }
+    MatchBatchKernel<<<static_cast<int>(blocks), block_dim, 0, graph_.stream()>>>(
         jobs_buffer_.GetPtr(), static_cast<int>(n_jobs), total_work,
         graph_.views(), graph_.num_relations());
     CheckCuda(cudaGetLastError(), "launch match batch");
@@ -941,9 +1196,15 @@ class GpuMatchBackend final : public MatchBackend {
 
 }  // namespace
 
-std::unique_ptr<MatchBackend> CreateGpuMatchBackend(
+std::shared_ptr<GpuMatchContext> CreateGpuMatchContext(
     const gar::core::graph::Graph& graph) {
-  return std::make_unique<GpuMatchBackend>(graph);
+  return std::make_shared<GpuMatchContext>(graph);
+}
+
+std::unique_ptr<MatchBackend> CreateGpuMatchBackend(
+    const gar::core::graph::Graph& graph,
+    std::shared_ptr<GpuMatchContext> context) {
+  return std::make_unique<GpuMatchBackend>(graph, std::move(context));
 }
 
 }  // namespace gar::core::engine::agent

@@ -1,0 +1,31 @@
+rule:
+  id: r70_mixed_lower_2
+  name: r70_mixed_lower_2
+  labels:
+    fw_a_02: 70
+    sim_q_02: 95
+    sim_p_02: 94
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_2
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_2
+    threshold: 0.55
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_a_02

@@ -1,0 +1,30 @@
+rule:
+  id: sim_pp_1
+  name: sim_pp_1
+  labels:
+    sim_p_01: 91
+  pattern:
+    nodes:
+      - id: 0
+      - id: 1
+      - id: 2
+      - id: 3
+    pivot:
+      - 0
+      - 3
+  predicates:
+    - kind: similarity
+      method: jaccard
+      lhs:
+        var: 1
+        attr: dense_1
+      op: ">="
+      rhs:
+        var: 2
+        attr: dense_1
+      threshold: 0.5
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: sim_p_01

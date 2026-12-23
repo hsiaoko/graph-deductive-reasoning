@@ -1,0 +1,22 @@
+rule:
+  id: r362_fw_abcb_1
+  name: r362_fw_abcb_1
+  labels:
+    fw_c_01: 69
+    fw_b_01: 68
+    fw_a_01: 67
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    - id: 4
+    pivot:
+    - 0
+    - 4
+  consequent:
+    kind: edge
+    src: 0
+    dst: 4
+    label: fw_c_01

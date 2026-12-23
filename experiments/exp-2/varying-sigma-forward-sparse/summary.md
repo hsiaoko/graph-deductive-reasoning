@@ -1,0 +1,37 @@
+| Sigma | Method | Hits | Multi-step | Uncapped | Derived | Exec wall s | Panel wall s | Eligible |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| sigma6 | deterministic | 9/12 | 9/12 | true | 333 | 316.847800 | 1247.012363 | false |
+| sigma6 | hybrid-star | 9/12 | 9/12 | true | 333 | 304.849400 | 1185.107123 | false |
+| sigma6 | learned | 9/12 | 9/12 | true | 333 | 327.515800 | 1219.954339 | false |
+| sigma6 | learned-star | 9/12 | 9/12 | true | 333 | 278.010300 | 1195.431002 | false |
+| sigma6 | random | 9/12 | 9/12 | true | 353 | 296.384100 | 1211.523028 | false |
+| sigma12 | deterministic | 12/12 | 12/12 | true | 444 | 381.400700 | 1230.667751 | true |
+| sigma12 | hybrid-star | 12/12 | 12/12 | true | 444 | 365.550100 | 1296.252533 | true |
+| sigma12 | learned | 12/12 | 12/12 | true | 444 | 392.131800 | 1256.490646 | true |
+| sigma12 | learned-star | 12/12 | 12/12 | true | 444 | 380.558000 | 1325.428916 | true |
+| sigma12 | random | 12/12 | 12/12 | true | 467 | 562.624100 | 1554.558924 | true |
+| sigma24 | deterministic | 12/12 | 12/12 | true | 444 | 400.716000 | 1295.448129 | true |
+| sigma24 | hybrid-star | 12/12 | 12/12 | true | 444 | 408.487300 | 1373.323681 | true |
+| sigma24 | learned | 12/12 | 12/12 | true | 444 | 447.439800 | 1326.867026 | true |
+| sigma24 | learned-star | 12/12 | 12/12 | true | 444 | 376.767800 | 1307.116361 | true |
+| sigma24 | random | 12/12 | 12/12 | true | 489 | 416.879300 | 1399.355060 | true |
+| sigma48 | deterministic | 12/12 | 12/12 | true | 444 | 419.923600 | 1403.281673 | true |
+| sigma48 | hybrid-star | 12/12 | 12/12 | true | 444 | 369.418200 | 1254.752703 | true |
+| sigma48 | learned | 12/12 | 12/12 | true | 444 | 400.809000 | 1332.055543 | true |
+| sigma48 | learned-star | 12/12 | 12/12 | true | 444 | 359.347300 | 1266.331923 | true |
+| sigma48 | random | 12/12 | 12/12 | true | 508 | 403.075500 | 1257.321170 | true |
+| sigma96 | deterministic | 12/12 | 12/12 | true | 444 | 480.547200 | 1358.970807 | true |
+| sigma96 | hybrid-star | 12/12 | 12/12 | true | 444 | 382.225000 | 1241.117268 | true |
+| sigma96 | learned | 12/12 | 12/12 | true | 444 | 478.059300 | 1336.241719 | true |
+| sigma96 | learned-star | 12/12 | 12/12 | true | 444 | 376.163800 | 1228.115535 | true |
+| sigma96 | random | 12/12 | 12/12 | true | 472 | 510.936600 | 1466.489223 | true |
+| sigma192 | deterministic | 12/12 | 12/12 | true | 444 | 618.738200 | 1641.332118 | true |
+| sigma192 | hybrid-star | 12/12 | 12/12 | true | 444 | 406.414400 | 1386.217044 | true |
+| sigma192 | learned | 12/12 | 12/12 | true | 444 | 628.131700 | 1669.187205 | true |
+| sigma192 | learned-star | 12/12 | 12/12 | true | 444 | 403.745300 | 1392.821704 | true |
+| sigma192 | random | 12/12 | 12/12 | true | 492 | 695.352500 | 1722.778125 | true |
+| sigma384 | deterministic | 12/12 | 12/12 | true | 444 | 807.216600 | 1814.068351 | true |
+| sigma384 | hybrid-star | 12/12 | 12/12 | true | 444 | 385.708400 | 1270.442793 | true |
+| sigma384 | learned | 12/12 | 12/12 | true | 444 | 822.271700 | 1838.183966 | true |
+| sigma384 | learned-star | 12/12 | 12/12 | true | 444 | 373.669600 | 1278.855942 | true |
+| sigma384 | random | 12/12 | 12/12 | true | 485 | 852.271100 | 1818.101477 | true |

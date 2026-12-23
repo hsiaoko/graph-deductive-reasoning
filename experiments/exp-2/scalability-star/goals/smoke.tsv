@@ -1,0 +1,6 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_0_2_6	round2	2	fw_c_00	20	21	fw_c_00(entity:20,entity:21)	forward	validation
+fw_0_4_10	deep	4	fw_c_00	40	41	fw_c_00(entity:40,entity:41)	forward	validation
+fw_7_4_10	deep	4	fw_c_07	58333371	58333372	fw_c_07(entity:58333371,entity:58333372)	forward	validation
+sim_0_6	round2	2	sim_p_00	66666692	66666697	sim_p_00(entity:66666692,entity:66666697)	similarity	validation
+mixed_2_6	round2	2	fw_c_02	16666782	16666785	fw_c_02(entity:16666782,entity:16666785)	mixed	validation

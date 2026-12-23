@@ -1,0 +1,32 @@
+rule:
+  id: r123_mixed_chain_2
+  name: r123_mixed_chain_2
+  labels:
+    fw_a_02: 70
+    sim_q_02: 95
+    sim_p_02: 94
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_2
+    op: '>='
+    rhs:
+      var: 3
+      attr: dense_2
+    threshold: 0.65
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_a_02

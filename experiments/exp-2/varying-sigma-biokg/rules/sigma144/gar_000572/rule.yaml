@@ -1,0 +1,26 @@
+rule:
+  id: gar_000572
+  name: drug-drug_cancer(x0:drug,x1:drug) → drug-drug_nervous_system_disease(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_nervous_system_disease: 23
+    drug-drug_cancer: 5
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_nervous_system_disease
+  quality:
+    support: 37508
+    confidence: 0.77313765098734388
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

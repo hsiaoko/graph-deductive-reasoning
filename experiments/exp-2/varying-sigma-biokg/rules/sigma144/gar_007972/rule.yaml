@@ -1,0 +1,29 @@
+rule:
+  id: gar_007972
+  name: drug-drug_sleep_disorder^-1(x0:drug,x1:drug) ∧ drug-drug_personality_disorder(x1:drug,x2:drug) → drug-drug_hematopoietic_system_disease(x0:drug,x2:drug)
+  labels:
+    drug: 2
+    drug-drug_hematopoietic_system_disease: 14
+    drug-drug_personality_disorder: 26
+    drug-drug_sleep_disorder^-1: 84
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_hematopoietic_system_disease
+  quality:
+    support: 17058
+    confidence: 0.51234456658857452
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

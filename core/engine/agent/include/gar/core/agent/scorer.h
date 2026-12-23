@@ -58,7 +58,7 @@ struct ScoringContext {
   const Goal* goal;
 };
 
-using ActionFeatures = std::array<double, 11>;
+using ActionFeatures = std::array<double, 14>;
 
 inline ActionFeatures ComputeActionFeatures(const GARule& rule,
                                             const ScoredMotif& score,
@@ -73,7 +73,10 @@ inline ActionFeatures ComputeActionFeatures(const GARule& rule,
           score.total,
           score.price - cost_model.RuleLowerBound(rule),
           static_cast<double>(score.premises_witnessed),
-          static_cast<double>(score.premises_total)};
+          static_cast<double>(score.premises_total),
+          score.goal_binding,
+          score.branch_cost,
+          score.premise_reuse};
 }
 
 class Scorer {

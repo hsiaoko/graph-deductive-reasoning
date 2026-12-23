@@ -93,6 +93,10 @@ Args ParseArgs(int argc, char** argv) {
       args.value_max_decisions = std::stoull(next());
     else if (key == "--ranking")
       args.training.ranking = true;
+    else if (key == "--pairs-per-positive")
+      args.training.pairs_per_positive = std::stoull(next());
+    else if (key == "--allow-mixed-graph-fingerprints")
+      args.dataset.allow_mixed_graph_fingerprints = true;
     else if (key == "--label-gamma")
       args.dataset.label_gamma = std::stod(next());
     else if (key == "--negative-ratio") {
@@ -369,7 +373,7 @@ std::vector<std::string> SplitTabs(const std::string& line) {
 }
 
 // MC cost-to-go value dataset (Design 2). Each rollout run dir holds a
-// decision_trace.tsv (chosen action per decision, with the 11 ActionFeatures)
+// decision_trace.tsv (chosen action per decision, with the 14 ActionFeatures)
 // and a value_meta.tsv (goal_spec, total_derived). The label is the cheapness
 // exp(-remaining/scale), remaining = total_derived - decision_index, so actions
 // taken in cheap rollouts get high targets throughout while expensive rollouts
@@ -490,7 +494,8 @@ int main(int argc, char** argv) {
       std::vector<learning::PolicyTrace> validation_traces;
       for (const auto& path : TracePaths(args.traces)) {
         learning::PolicyTrace trace = learning::ReadPolicyTrace(path);
-        if (trace.graph_fingerprint != fingerprint) {
+        if (!args.dataset.allow_mixed_graph_fingerprints &&
+            trace.graph_fingerprint != fingerprint) {
           throw std::invalid_argument("trace graph fingerprint mismatch: " +
                                       path.string());
         }

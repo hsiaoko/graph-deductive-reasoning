@@ -1,0 +1,29 @@
+rule:
+  id: gar_047316
+  name: drug-drug_irritable_bowel_syndrome(x0:drug,x1:drug) ∧ drug-drug_irritable_bowel_syndrome^-1(x1:drug,x2:drug) → drug-drug_cancer(x0:drug,x2:drug)
+  labels:
+    drug-drug_cancer: 5
+    drug: 2
+    drug-drug_irritable_bowel_syndrome^-1: 71
+    drug-drug_irritable_bowel_syndrome: 20
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_cancer
+  quality:
+    support: 27950
+    confidence: 0.38912943600595878
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

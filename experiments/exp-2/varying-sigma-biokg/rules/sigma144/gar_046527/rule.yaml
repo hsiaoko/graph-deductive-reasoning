@@ -1,0 +1,29 @@
+rule:
+  id: gar_046527
+  name: drug-drug_acquired_metabolic_disease(x0:drug,x1:drug) ∧ drug-drug_monogenic_disease(x1:drug,x2:drug) → drug-drug_hematopoietic_system_disease(x0:drug,x2:drug)
+  labels:
+    drug: 2
+    drug-drug_hematopoietic_system_disease: 14
+    drug-drug_monogenic_disease: 21
+    drug-drug_acquired_metabolic_disease: 2
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_hematopoietic_system_disease
+  quality:
+    support: 19454
+    confidence: 0.5235621820922034
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

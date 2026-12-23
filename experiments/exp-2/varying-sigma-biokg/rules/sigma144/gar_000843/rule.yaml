@@ -1,0 +1,26 @@
+rule:
+  id: gar_000843
+  name: drug-drug_musculoskeletal_system_disease(x0:drug,x1:drug) → drug-drug_inherited_metabolic_disorder(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_inherited_metabolic_disorder: 18
+    drug-drug_musculoskeletal_system_disease: 22
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_inherited_metabolic_disorder
+  quality:
+    support: 23846
+    confidence: 0.4116631564409764
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

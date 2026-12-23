@@ -1,0 +1,31 @@
+rule:
+  id: r063_fw_base_sim_a3_t45_3
+  name: r063_fw_base_sim_a3_t45_3
+  labels:
+    fw_c_03: 75
+    fw_b_03: 74
+    fw_a_03: 73
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_03
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_3
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_3
+    threshold: 0.45

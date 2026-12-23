@@ -20,6 +20,7 @@ struct DatasetConfig {
   double label_gamma = 0.5;
   std::size_t negatives_per_positive = 4;
   std::uint64_t seed = 42;
+  bool allow_mixed_graph_fingerprints = false;
 };
 
 struct DatasetStats {

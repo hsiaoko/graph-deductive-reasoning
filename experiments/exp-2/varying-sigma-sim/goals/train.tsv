@@ -1,0 +1,17 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+sim_0_0	round1	1	sim_p_00	66666664	66666667	sim_p_00(entity:66666664,entity:66666667)	similarity	train
+sim_0_17	round2	2	sim_p_00	66666822	66666827	sim_p_00(entity:66666822,entity:66666827)	similarity	train
+sim_0_9	deep	4	sim_p_00	66666714	66666723	sim_p_00(entity:66666714,entity:66666723)	similarity	train
+sim_0_13	deep	8	sim_p_00	66666762	66666779	sim_p_00(entity:66666762,entity:66666779)	similarity	train
+sim_1_1	round1	1	sim_p_01	75000001	75000004	sim_p_01(entity:75000001,entity:75000004)	similarity	train
+sim_1_17	round2	2	sim_p_01	75000155	75000160	sim_p_01(entity:75000155,entity:75000160)	similarity	train
+sim_1_20	deep	4	sim_p_01	75000173	75000182	sim_p_01(entity:75000173,entity:75000182)	similarity	train
+sim_1_12	deep	8	sim_p_01	75000077	75000094	sim_p_01(entity:75000077,entity:75000094)	similarity	train
+sim_2_0	round1	1	sim_p_02	83333330	83333333	sim_p_02(entity:83333330,entity:83333333)	similarity	train
+sim_2_17	round2	2	sim_p_02	83333488	83333493	sim_p_02(entity:83333488,entity:83333493)	similarity	train
+sim_2_8	deep	4	sim_p_02	83333370	83333379	sim_p_02(entity:83333370,entity:83333379)	similarity	train
+sim_2_12	deep	8	sim_p_02	83333410	83333427	sim_p_02(entity:83333410,entity:83333427)	similarity	train
+sim_3_1	round1	1	sim_p_03	91666667	91666670	sim_p_03(entity:91666667,entity:91666670)	similarity	train
+sim_3_5	round2	2	sim_p_03	91666685	91666690	sim_p_03(entity:91666685,entity:91666690)	similarity	train
+sim_3_20	deep	4	sim_p_03	91666839	91666848	sim_p_03(entity:91666839,entity:91666848)	similarity	train
+sim_3_12	deep	8	sim_p_03	91666743	91666760	sim_p_03(entity:91666743,entity:91666760)	similarity	train

@@ -43,7 +43,8 @@ class DeduceSession {
         kit_(kit),
         g_(state->graph()),
         sctx_{&ctx.distances, ctx.table, witness, state, &goal},
-        ws_(kit.policy->PrefersRelevanceFirst()) {
+        ws_(kit.policy->PrefersRelevanceFirst(),
+            kit.policy->PrefersGoalBinding()) {
     delta_nodes_.resize((static_cast<std::size_t>(g_.num_entities()) + 63) /
                         64);
   }

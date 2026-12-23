@@ -1,0 +1,26 @@
+rule:
+  id: gar_000202
+  name: drug-drug_orofacial_cleft^-1(x0:drug,x1:drug) → drug-drug_orofacial_cleft(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_orofacial_cleft: 24
+    drug-drug_orofacial_cleft^-1: 75
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_orofacial_cleft
+  quality:
+    support: 380
+    confidence: 1
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

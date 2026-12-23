@@ -1,0 +1,21 @@
+rule:
+  id: r86_fw_cba_7
+  name: r86_fw_cba_7
+  labels:
+    fw_b_07: 86
+    fw_a_07: 85
+    fw_c_07: 87
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_07

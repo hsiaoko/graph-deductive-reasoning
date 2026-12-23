@@ -28,6 +28,9 @@ struct RelevanceTrainingConfig {
   // instead of MSE regression on the target. Aligns training with the policy's
   // top-k selection and is more sample-efficient than absolute-value regression.
   bool ranking = false;
+  // Zero uses every positive-negative pair. A positive value samples at most
+  // this many evenly spaced negatives per positive within each goal.
+  std::size_t pairs_per_positive = 0;
 };
 
 struct RelevanceTrainingReport {

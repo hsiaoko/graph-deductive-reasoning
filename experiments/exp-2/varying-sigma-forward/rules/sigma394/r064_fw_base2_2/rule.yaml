@@ -1,0 +1,21 @@
+rule:
+  id: r064_fw_base2_2
+  name: r064_fw_base2_2
+  labels:
+    fw_c_02: 72
+    fw_b_02: 71
+    fw_a_02: 70
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_02

@@ -1,0 +1,26 @@
+rule:
+  id: gar_000835
+  name: drug-drug_musculoskeletal_system_disease(x0:drug,x1:drug) → drug-drug_cardiovascular_system_disease(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_cardiovascular_system_disease: 6
+    drug-drug_musculoskeletal_system_disease: 22
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_cardiovascular_system_disease
+  quality:
+    support: 49076
+    confidence: 0.84721886544902114
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

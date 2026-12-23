@@ -1,0 +1,28 @@
+rule:
+  id: gar_055254
+  name: drug-drug_bacterial_infectious_disease(x0:drug,x1:drug) ∧ drug-drug_bacterial_infectious_disease(x1:drug,x2:drug) → drug-drug_respiratory_system_disease(x0:drug,x2:drug)
+  labels:
+    drug: 2
+    drug-drug_respiratory_system_disease: 31
+    drug-drug_bacterial_infectious_disease: 3
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_respiratory_system_disease
+  quality:
+    support: 71616
+    confidence: 0.3982073551816554
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

@@ -1,0 +1,17 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+sim_0_3	round1	1	sim_p_00	66666676	66666679	sim_p_00(entity:66666676,entity:66666679)	similarity	test
+sim_0_7	round2	2	sim_p_00	66666698	66666703	sim_p_00(entity:66666698,entity:66666703)	similarity	test
+sim_0_11	deep	4	sim_p_00	66666734	66666743	sim_p_00(entity:66666734,entity:66666743)	similarity	test
+sim_0_15	deep	8	sim_p_00	66666798	66666815	sim_p_00(entity:66666798,entity:66666815)	similarity	test
+sim_1_3	round1	1	sim_p_01	75000009	75000012	sim_p_01(entity:75000009,entity:75000012)	similarity	test
+sim_1_7	round2	2	sim_p_01	75000031	75000036	sim_p_01(entity:75000031,entity:75000036)	similarity	test
+sim_1_11	deep	4	sim_p_01	75000067	75000076	sim_p_01(entity:75000067,entity:75000076)	similarity	test
+sim_1_15	deep	8	sim_p_01	75000131	75000148	sim_p_01(entity:75000131,entity:75000148)	similarity	test
+sim_2_3	round1	1	sim_p_02	83333342	83333345	sim_p_02(entity:83333342,entity:83333345)	similarity	test
+sim_2_7	round2	2	sim_p_02	83333364	83333369	sim_p_02(entity:83333364,entity:83333369)	similarity	test
+sim_2_23	deep	4	sim_p_02	83333536	83333545	sim_p_02(entity:83333536,entity:83333545)	similarity	test
+sim_2_15	deep	8	sim_p_02	83333464	83333481	sim_p_02(entity:83333464,entity:83333481)	similarity	test
+sim_3_3	round1	1	sim_p_03	91666675	91666678	sim_p_03(entity:91666675,entity:91666678)	similarity	test
+sim_3_19	round2	2	sim_p_03	91666833	91666838	sim_p_03(entity:91666833,entity:91666838)	similarity	test
+sim_3_11	deep	4	sim_p_03	91666733	91666742	sim_p_03(entity:91666733,entity:91666742)	similarity	test
+sim_3_15	deep	8	sim_p_03	91666797	91666814	sim_p_03(entity:91666797,entity:91666814)	similarity	test

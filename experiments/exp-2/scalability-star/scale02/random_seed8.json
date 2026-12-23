@@ -1,0 +1,16 @@
+{
+  "caps": 0,
+  "dataset": "scale02",
+  "derived_sum": 1549,
+  "eligible_efficiency": true,
+  "goals": 20,
+  "hits": 20,
+  "method": "random",
+  "observed": 20,
+  "panel_end_to_end_wall": 457.9754301969988,
+  "seed": 8,
+  "soundness_failures": 0,
+  "soundness_pass": 0,
+  "soundness_verified": 0,
+  "wall_sum": 223.6641147
+}

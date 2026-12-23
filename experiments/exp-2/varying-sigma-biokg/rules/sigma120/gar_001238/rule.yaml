@@ -1,0 +1,26 @@
+rule:
+  id: gar_001238
+  name: drug-drug_cardiovascular_system_disease^-1(x0:drug,x1:drug) → drug-drug_gastrointestinal_system_disease(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_gastrointestinal_system_disease: 13
+    drug-drug_cardiovascular_system_disease^-1: 57
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_gastrointestinal_system_disease
+  quality:
+    support: 67680
+    confidence: 0.71360789523628776
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

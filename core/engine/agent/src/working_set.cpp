@@ -41,7 +41,7 @@ void WorkingSet::RebuildReadyHeap() {
     const double relevance = relevance_first_ ? rec.score.rel : 0.0;
     ready_heap_.push_back(ReadyPriority{
         rec.guide_priority, relevance,
-        relevance_first_ ? rec.score.goal_binding : 0.0,
+        (relevance_first_ && goal_binding_first_) ? rec.score.goal_binding : 0.0,
         rec.selection_priority, pos, rec.id, rec.score.admissible});
   }
   std::make_heap(ready_heap_.begin(), ready_heap_.end(),
@@ -69,7 +69,7 @@ void WorkingSet::TouchReady(std::uint64_t id,
   const double relevance = relevance_first_ ? rec.score.rel : 0.0;
   ready_heap_.push_back(ReadyPriority{
       rec.guide_priority, relevance,
-      relevance_first_ ? rec.score.goal_binding : 0.0,
+      (relevance_first_ && goal_binding_first_) ? rec.score.goal_binding : 0.0,
       rec.selection_priority, pos, id, rec.score.admissible});
   std::push_heap(ready_heap_.begin(), ready_heap_.end(),
                  [](const ReadyPriority& a, const ReadyPriority& b) {
@@ -103,7 +103,7 @@ ActionRecord* WorkingSet::HighestReady() {
       const std::size_t pos = it->second;
       auto& rec = ready_[pos];
       const double relevance = relevance_first_ ? rec.score.rel : 0.0;
-      const double binding = relevance_first_ ? rec.score.goal_binding : 0.0;
+      const double binding = (relevance_first_ && goal_binding_first_) ? rec.score.goal_binding : 0.0;
       if (top.position == pos && top.guide == rec.guide_priority &&
           top.relevance == relevance && top.goal_binding == binding &&
           top.priority == rec.selection_priority &&

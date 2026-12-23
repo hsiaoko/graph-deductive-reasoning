@@ -1,0 +1,29 @@
+rule:
+  id: gar_018855
+  name: drug-drug_somatoform_disorder^-1(x0:drug,x1:drug) ∧ drug-drug_sexual_disorder^-1(x1:drug,x2:drug) → drug-drug_inherited_metabolic_disorder(x0:drug,x2:drug)
+  labels:
+    drug-drug_inherited_metabolic_disorder: 18
+    drug: 2
+    drug-drug_sexual_disorder^-1: 83
+    drug-drug_somatoform_disorder^-1: 85
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_inherited_metabolic_disorder
+  quality:
+    support: 4944
+    confidence: 0.45537441282122132
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

@@ -1,0 +1,13 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_0_2_7	round2	2	fw_c_00	24	25	fw_c_00(entity:24,entity:25)	forward	test
+fw_0_4_11	deep	4	fw_c_00	46	47	fw_c_00(entity:46,entity:47)	forward	test
+fw_0_8_15	deep	8	fw_c_00	82	83	fw_c_00(entity:82,entity:83)	forward	test
+fw_1_2_7	round2	2	fw_c_01	8333357	8333358	fw_c_01(entity:8333357,entity:8333358)	forward	test
+fw_1_4_11	deep	4	fw_c_01	8333379	8333380	fw_c_01(entity:8333379,entity:8333380)	forward	test
+fw_1_8_15	deep	8	fw_c_01	8333415	8333416	fw_c_01(entity:8333415,entity:8333416)	forward	test
+fw_2_2_7	round2	2	fw_c_02	16666690	16666691	fw_c_02(entity:16666690,entity:16666691)	forward	test
+fw_2_4_11	deep	4	fw_c_02	16666712	16666713	fw_c_02(entity:16666712,entity:16666713)	forward	test
+fw_2_8_15	deep	8	fw_c_02	16666748	16666749	fw_c_02(entity:16666748,entity:16666749)	forward	test
+fw_3_2_7	round2	2	fw_c_03	25000023	25000024	fw_c_03(entity:25000023,entity:25000024)	forward	test
+fw_3_4_11	deep	4	fw_c_03	25000045	25000046	fw_c_03(entity:25000045,entity:25000046)	forward	test
+fw_3_8_15	deep	8	fw_c_03	25000081	25000082	fw_c_03(entity:25000081,entity:25000082)	forward	test

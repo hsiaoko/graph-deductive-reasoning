@@ -1,0 +1,5 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_0_1_3	round1	1	fw_c_00	9	10	fw_c_00(entity:9,entity:10)	forward	test
+fw_1_2_7	round2	2	fw_c_01	8333357	8333358	fw_c_01(entity:8333357,entity:8333358)	forward	test
+sim_0_11	deep	4	sim_p_00	66666734	66666743	sim_p_00(entity:66666734,entity:66666743)	similarity	test
+mixed_0_3	round2	2	fw_c_00	104	107	fw_c_00(entity:104,entity:107)	mixed	test

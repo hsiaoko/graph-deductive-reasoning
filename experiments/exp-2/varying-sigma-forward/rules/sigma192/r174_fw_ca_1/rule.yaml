@@ -1,0 +1,19 @@
+rule:
+  id: r174_fw_ca_1
+  name: r174_fw_ca_1
+  labels:
+    fw_a_01: 67
+    fw_c_01: 69
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_01

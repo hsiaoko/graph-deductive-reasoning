@@ -157,7 +157,7 @@ Train the C++ relevance model:
   --label-gamma 0.5 --negative-ratio 4 --seed 42
 ```
 
-The trainer rejects test-goal leakage. It writes `relevance.meta`, `relevance.bin`, and `relevance.report.json`. The model and report record the HDC configuration, graph fingerprint, feature schema, training goals, loss, and held-out ranking metrics.
+The trainer rejects test-goal leakage. With `--ranking`, `--pairs-per-positive N` bounds each positive to N evenly spaced negatives; zero preserves the full Cartesian product. `--allow-mixed-graph-fingerprints` is restricted to traces from the same entity and relation dictionaries, such as hybrid teachers with goal-dependent runtime edge counts. It does not disable test-goal rejection. The trainer writes `relevance.meta`, `relevance.bin`, and `relevance.report.json`. The model and report record the HDC configuration, graph fingerprint, feature schema, training goals, loss, and held-out ranking metrics.
 
 Keep the model files, excluded goals, seeds, feature schema, and input hashes together.
 

@@ -98,12 +98,16 @@ struct AgentModeArgs {
   std::uint32_t llm_timeout_ms = 120000;
   double wall_limit_sec = 0.0;
   std::string relevance_model;
+  bool allow_mixed_graph_fingerprints = false;
   double learned_handcrafted_weight = 0.0;
   double learned_relevance_weight = 1.0;
   std::uint32_t learned_prefilter = 0;
+  double hybrid_evidence_max = 0.75;
+  double hybrid_prediction_min = 0.65;
   std::string proof_star_model;
   double proof_star_weight = 1.0;
   double proof_star_min_cost = 0.0;
+  double proof_star_baseline_quality_max = -1.0;
   std::string decision_trace_path;
   std::uint64_t decision_sample_stride = 0;
   std::uint32_t decision_alternative_count = 0;
@@ -147,6 +151,7 @@ inline gar::core::engine::agent::PolicyKind ParsePolicyKind(
   if (value == "random") return PolicyKind::kRandom;
   if (value == "uniform-random") return PolicyKind::kUniformRandom;
   if (value == "hybrid") return PolicyKind::kHybrid;
+  if (value == "selective-hybrid") return PolicyKind::kSelectiveHybrid;
   if (value == "jev") return PolicyKind::kJev;
   if (value == "learned") return PolicyKind::kLearned;
   if (value == "adaptive") return PolicyKind::kAdaptive;
@@ -194,6 +199,8 @@ inline gar::core::engine::agent::ExecConfig MakeExecConfig(
   config.proof_star_weight =
       args.proof_star_model.empty() ? 0.0 : args.proof_star_weight;
   config.proof_star_min_cost = args.proof_star_min_cost;
+  config.proof_star_baseline_quality_max =
+      args.proof_star_baseline_quality_max;
   config.decision_trace_path = args.decision_trace_path;
   config.decision_sample_stride = args.decision_sample_stride;
   config.decision_alternative_count = args.decision_alternative_count;
@@ -354,12 +361,18 @@ bool ParseAgentModeOption(const std::string& k, NextFn&& next,
     a->star_order_model_path = next();
   else if (k == "--relevance-model")
     a->relevance_model = next();
+  else if (k == "--allow-mixed-graph-fingerprints")
+    a->allow_mixed_graph_fingerprints = true;
   else if (k == "--learned-handcrafted-weight")
     a->learned_handcrafted_weight = std::stod(next());
   else if (k == "--learned-relevance-weight")
     a->learned_relevance_weight = std::stod(next());
   else if (k == "--learned-prefilter")
     a->learned_prefilter = static_cast<std::uint32_t>(std::stoul(next()));
+  else if (k == "--hybrid-evidence-max")
+    a->hybrid_evidence_max = std::stod(next());
+  else if (k == "--hybrid-prediction-min")
+    a->hybrid_prediction_min = std::stod(next());
   else if (k == "--proof-star-model")
     a->proof_star_model = next();
   else if (k == "--proof-star-weight") {
@@ -371,6 +384,12 @@ bool ParseAgentModeOption(const std::string& k, NextFn&& next,
     a->proof_star_min_cost = std::stod(next());
     if (a->proof_star_min_cost < 0.0) {
       throw std::invalid_argument("--proof-star-min-cost must be nonnegative");
+    }
+  } else if (k == "--proof-star-baseline-quality-max") {
+    a->proof_star_baseline_quality_max = std::stod(next());
+    if (a->proof_star_baseline_quality_max < 0.0) {
+      throw std::invalid_argument(
+          "--proof-star-baseline-quality-max must be nonnegative");
     }
   } else if (k == "--decision-trace")
     a->decision_trace_path = next();
@@ -471,8 +490,8 @@ inline std::vector<gar::core::engine::agent::ReplayAction> ReadReplayActions(
 }
 
 // Builds the agent composition root from typed CLI configuration. Shared by
-// gar_reason and gar_analyze so every entry point uses identical wiring. A
-// shared relevance model must already be fingerprint-validated for `graph`.
+// gar_reason and gar_analyze so every entry point uses identical wiring. Batch
+// mode validates a shared relevance model once before passing it here.
 inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
     const AgentModeArgs& args, const gar::core::analysis::DependencyGraph* dg,
     const gar::core::engine::agent::Goal* goal = nullptr,
@@ -545,7 +564,8 @@ inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
   } else if (args.policy == agent::PolicyKind::kHybrid) {
     comps.policy = std::make_unique<agent::HybridNeuroSymbolicPolicy>();
   } else if (args.policy == agent::PolicyKind::kLearned ||
-             args.policy == agent::PolicyKind::kAdaptive) {
+             args.policy == agent::PolicyKind::kAdaptive ||
+             args.policy == agent::PolicyKind::kSelectiveHybrid) {
     if (goal == nullptr || graph == nullptr || rules == nullptr) {
       throw std::invalid_argument(
           "learned policies need goal/graph/rules context");
@@ -578,8 +598,8 @@ inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
     }
     const auto& metadata = model->metadata();
     if (metadata.dim != args.hdc_dim || metadata.hdc_seed != args.HdcSeed() ||
-        (!has_shared_model && metadata.graph_fingerprint !=
-                                  agent::GraphFingerprint(*graph))) {
+        (!has_shared_model && !args.allow_mixed_graph_fingerprints &&
+         metadata.graph_fingerprint != agent::GraphFingerprint(*graph))) {
       throw std::invalid_argument(
           "relevance model does not match the graph or HDC configuration");
     }
@@ -591,11 +611,19 @@ inline gar::core::engine::agent::ReasoningAgent MakeReasoningAgent(
          args.learned_relevance_weight == 0.0)) {
       throw std::invalid_argument("learned weights must be finite and nonnegative");
     }
+    if (!std::isfinite(args.hybrid_evidence_max) ||
+        !std::isfinite(args.hybrid_prediction_min) ||
+        args.hybrid_prediction_min < 0.0 || args.hybrid_prediction_min > 1.0) {
+      throw std::invalid_argument(
+          "selective-hybrid thresholds must be finite and prediction-min in [0,1]");
+    }
     agent::FactEncoder fact_encoder(encoder, graph, &dg->table());
     auto learned = std::make_unique<agent::learning::LearnedPolicy>(
         model.get(), fact_encoder, *goal, rules, comps.cost_model.get(),
         args.learned_handcrafted_weight, args.learned_relevance_weight,
-        args.learned_prefilter > 0);
+        args.learned_prefilter > 0,
+        args.policy == agent::PolicyKind::kSelectiveHybrid,
+        args.hybrid_evidence_max, args.hybrid_prediction_min);
     if (args.policy == agent::PolicyKind::kAdaptive) {
       comps.policy = std::make_unique<agent::AdaptivePolicy>(
           std::make_unique<agent::DeterministicPolicy>(), std::move(learned));
@@ -916,6 +944,8 @@ inline int RunAgentMode(const FullDeduceArgs& io, const AgentModeArgs& args) {
       << "learned_handcrafted_weight: " << args.learned_handcrafted_weight << "\n"
       << "learned_relevance_weight: " << args.learned_relevance_weight << "\n"
       << "learned_prefilter: " << args.learned_prefilter << "\n"
+      << "hybrid_evidence_max: " << args.hybrid_evidence_max << "\n"
+      << "hybrid_prediction_min: " << args.hybrid_prediction_min << "\n"
       << "seed: " << args.seed << "\n"
       << "policy_seed: " << args.PolicySeed() << "\n"
       << "hdc_seed: " << args.HdcSeed() << "\n"
@@ -989,6 +1019,10 @@ inline int RunAgentMode(const FullDeduceArgs& io, const AgentModeArgs& args) {
       f << "proof_star:\n"
         << "  weight: " << args.proof_star_weight << "\n"
         << "  min_cost: " << args.proof_star_min_cost << "\n"
+        << "  baseline_quality_max: " << args.proof_star_baseline_quality_max
+        << "\n"
+        << "  baseline_quality: " << res.stats->proof_star_baseline_quality
+        << "\n"
         << "  estimated_cost: " << res.stats->proof_star_estimated_cost << "\n"
         << "  active: " << (res.stats->proof_star_active ? "true" : "false")
         << "\n";

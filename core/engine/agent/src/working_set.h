@@ -87,8 +87,10 @@ struct SuspendedAction {
 
 class WorkingSet {
  public:
-  explicit WorkingSet(bool relevance_first = false)
-      : relevance_first_(relevance_first) {}
+  explicit WorkingSet(bool relevance_first = false,
+                      bool goal_binding_first = true)
+      : relevance_first_(relevance_first),
+        goal_binding_first_(goal_binding_first) {}
 
   // R ops.
   ActionRecord& AddReady(Motif mu, RuleHead head);
@@ -128,6 +130,7 @@ class WorkingSet {
   std::vector<ReadyPriority> ready_heap_;
   bool ready_priority_enabled_ = false;
   bool relevance_first_ = false;
+  bool goal_binding_first_ = true;
   std::vector<SuspendedAction> suspended_;
   std::unordered_map<std::uint64_t, std::size_t> suspended_positions_;
   std::unordered_map<FactKey, std::vector<std::uint64_t>, FactKeyHash>

@@ -1,0 +1,18 @@
+rule:
+  id: r291_fw_cc_0
+  name: r291_fw_cc_0
+  labels:
+    fw_c_00: 66
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_00

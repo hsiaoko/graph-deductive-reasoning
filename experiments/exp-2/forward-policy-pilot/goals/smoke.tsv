@@ -1,0 +1,4 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split	regime
+fw_0_1_0	round1	1	fw_c_00	0	1	fw_c_00(entity:0,entity:1)	forward	train	symbolic
+sim_0_8	deep	4	sim_p_00	666704	666713	sim_p_00(entity:666704,entity:666713)	similarity	train	learning
+mixed_0_0	round2	2	fw_c_00	47	50	fw_c_00(entity:47,entity:50)	mixed	train	mixed

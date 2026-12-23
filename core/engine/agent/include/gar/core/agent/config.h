@@ -32,6 +32,7 @@ enum class PolicyKind {
   kRandom,
   kUniformRandom,
   kHybrid,
+  kSelectiveHybrid,
   kJev,
   kLearned,
   kAdaptive,
@@ -81,6 +82,7 @@ inline const char* PolicyName(PolicyKind policy) {
     case PolicyKind::kRandom: return "random";
     case PolicyKind::kUniformRandom: return "uniform-random";
     case PolicyKind::kHybrid: return "hybrid";
+    case PolicyKind::kSelectiveHybrid: return "selective-hybrid";
     case PolicyKind::kJev: return "jev";
     case PolicyKind::kLearned: return "learned";
     case PolicyKind::kAdaptive: return "adaptive";

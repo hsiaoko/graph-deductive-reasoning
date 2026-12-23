@@ -1,0 +1,17 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_0_1_0	round1	1	fw_c_00	0	1	fw_c_00(entity:0,entity:1)	forward	train
+fw_1_1_0	round1	1	fw_c_01	8333333	8333334	fw_c_01(entity:8333333,entity:8333334)	forward	train
+fw_2_1_0	round1	1	fw_c_02	16666666	16666667	fw_c_02(entity:16666666,entity:16666667)	forward	train
+fw_3_1_0	round1	1	fw_c_03	24999999	25000000	fw_c_03(entity:24999999,entity:25000000)	forward	train
+fw_4_1_0	round1	1	fw_c_04	33333332	33333333	fw_c_04(entity:33333332,entity:33333333)	forward	train
+fw_5_1_0	round1	1	fw_c_05	41666665	41666666	fw_c_05(entity:41666665,entity:41666666)	forward	train
+fw_6_1_0	round1	1	fw_c_06	49999998	49999999	fw_c_06(entity:49999998,entity:49999999)	forward	train
+fw_7_1_0	round1	1	fw_c_07	58333331	58333332	fw_c_07(entity:58333331,entity:58333332)	forward	train
+sim_0_4	round2	2	sim_p_00	66666680	66666685	sim_p_00(entity:66666680,entity:66666685)	similarity	train
+sim_1_4	round2	2	sim_p_01	75000013	75000018	sim_p_01(entity:75000013,entity:75000018)	similarity	train
+sim_2_4	round2	2	sim_p_02	83333346	83333351	sim_p_02(entity:83333346,entity:83333351)	similarity	train
+sim_3_4	round2	2	sim_p_03	91666679	91666684	sim_p_03(entity:91666679,entity:91666684)	similarity	train
+mixed_0_0	round2	2	fw_c_00	92	95	fw_c_00(entity:92,entity:95)	mixed	train
+mixed_1_0	round2	2	fw_c_01	8333425	8333428	fw_c_01(entity:8333425,entity:8333428)	mixed	train
+mixed_2_0	round2	2	fw_c_02	16666758	16666761	fw_c_02(entity:16666758,entity:16666761)	mixed	train
+mixed_3_0	round2	2	fw_c_03	25000091	25000094	fw_c_03(entity:25000091,entity:25000094)	mixed	train

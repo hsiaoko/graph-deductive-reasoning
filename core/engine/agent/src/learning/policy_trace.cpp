@@ -163,7 +163,8 @@ PolicyTrace ReadPolicyTrace(const std::filesystem::path& path) {
       if (!features.is_array() ||
           features.size() != candidate.action_features.size()) {
         throw std::invalid_argument(
-            "policy trace action_features must contain 11 values");
+            "policy trace action_features must contain " +
+            std::to_string(candidate.action_features.size()) + " values");
       }
       for (std::size_t i = 0; i < candidate.action_features.size(); ++i) {
         candidate.action_features[i] = features[i].get<double>();

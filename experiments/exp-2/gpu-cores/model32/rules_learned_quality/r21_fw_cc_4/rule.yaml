@@ -1,0 +1,35 @@
+rule:
+  id: r21_fw_cc_4
+  name: r21_fw_cc_4
+  labels:
+    fw_c_04: 78
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_04
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_0
+    op: '>='
+    rhs:
+      var: 3
+      attr: dense_0
+    threshold: 0.35
+  quality:
+    support: 0
+    confidence: 0.0
+    dataset: learned-star-overall-train
+    miner: proof-dag-rule-efficiency-v1

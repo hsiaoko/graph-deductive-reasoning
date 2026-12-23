@@ -1,6 +1,7 @@
 #include "gar/core/graph/graph.h"
 
 #include <algorithm>
+#include <charconv>
 #include <fstream>
 #include <stdexcept>
 
@@ -13,19 +14,19 @@ std::vector<std::string> ReadNames(const std::filesystem::path& path) {
   if (!in) {
     throw std::runtime_error("Graph: cannot open " + path.string());
   }
-  // Names are stored in id order: "id \t name".
-  std::vector<std::pair<std::uint32_t, std::string>> rows;
+  std::vector<std::string> names;
   std::string line;
   while (std::getline(in, line)) {
     const auto tab = line.find('\t');
     if (tab == std::string::npos) continue;
-    rows.emplace_back(static_cast<std::uint32_t>(std::stoul(line.substr(0, tab))),
-                      line.substr(tab + 1));
+    std::uint32_t id = 0;
+    const auto result = std::from_chars(line.data(), line.data() + tab, id);
+    if (result.ec != std::errc{}) {
+      throw std::runtime_error("Graph: invalid id in " + path.string());
+    }
+    if (id >= names.size()) names.resize(static_cast<std::size_t>(id) + 1);
+    names[id].assign(line, tab + 1, std::string::npos);
   }
-  std::sort(rows.begin(), rows.end(),
-            [](const auto& a, const auto& b) { return a.first < b.first; });
-  std::vector<std::string> names(rows.empty() ? 0 : rows.back().first + 1);
-  for (auto& [id, name] : rows) names[id] = std::move(name);
   return names;
 }
 

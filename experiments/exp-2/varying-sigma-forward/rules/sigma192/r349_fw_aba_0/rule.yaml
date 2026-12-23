@@ -1,0 +1,21 @@
+rule:
+  id: r349_fw_aba_0
+  name: r349_fw_aba_0
+  labels:
+    fw_c_00: 66
+    fw_b_00: 65
+    fw_a_00: 64
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_00

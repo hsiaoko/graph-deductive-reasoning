@@ -1,0 +1,25 @@
+rule:
+  id: r50_fw_base_7
+  name: r50_fw_base_7
+  labels:
+    fw_b_07: 86
+    fw_c_07: 87
+    fw_a_07: 85
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_07
+  quality:
+    support: 49
+    confidence: 0.08163265306122448
+    dataset: learned-star-overall-train
+    miner: proof-dag-rule-efficiency-v1

@@ -1,0 +1,4 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_0_1_0	round1	1	fw_c_00	0	1	fw_c_00(entity:0,entity:1)	forward	train
+sim_0_4	round2	2	sim_p_00	66666680	66666685	sim_p_00(entity:66666680,entity:66666685)	similarity	train
+mixed_0_0	round2	2	fw_c_00	92	95	fw_c_00(entity:92,entity:95)	mixed	train

@@ -1,6 +1,7 @@
 // deduce_gpu: full logical closure (chase) of a GAR rule set over a KG,
-// with the per-rule match + X-evaluation + head emission running on the GPU
-// (MatrixGraph's task::GARDeduce). Thin shell over
+// with per-rule matching and ordinary X predicates on the GPU
+// (MatrixGraph's task::GARDeduce), plus host evaluation for similarity
+// predicates. Thin shell over
 // gar::core::engine::deduction::GpuChaseEngine; argument parsing, input loading and
 // output reporting are shared with gar_reason and deduce via
 // full_deduce_cli.h. The host-side round driver lives in the engine and is

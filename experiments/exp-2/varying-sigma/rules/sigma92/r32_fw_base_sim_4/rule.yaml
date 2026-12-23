@@ -1,0 +1,31 @@
+rule:
+  id: r32_fw_base_sim_4
+  name: r32_fw_base_sim_4
+  labels:
+    fw_c_04: 78
+    fw_b_04: 77
+    fw_a_04: 76
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_04
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_0
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_0
+    threshold: 0.35

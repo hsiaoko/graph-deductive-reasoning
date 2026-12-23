@@ -1,0 +1,111 @@
+rule:
+  id: C8_sim_recursive_0
+  name: C8_sim_recursive_0
+  labels:
+    sim_q_00: 89
+    sim_p_00: 88
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_0
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_0
+    threshold: 0.35
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_1
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_1
+    threshold: 0.05
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_2
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_2
+    threshold: 0.05
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_3
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_3
+    threshold: 0.05
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: random_0
+    op: '>='
+    rhs:
+      var: 2
+      attr: random_0
+    threshold: 0.05
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: random_1
+    op: '>='
+    rhs:
+      var: 2
+      attr: random_1
+    threshold: 0.05
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_0
+    op: '>='
+    rhs:
+      var: 1
+      attr: dense_0
+    threshold: 0.05
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_1
+    op: '>='
+    rhs:
+      var: 1
+      attr: dense_1
+    threshold: 0.05
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_2
+    op: '>='
+    rhs:
+      var: 1
+      attr: dense_2
+    threshold: 0.05
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: sim_p_00

@@ -1,0 +1,9 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_0_2_6	round2	2	fw_c_00	20	21	fw_c_00(entity:20,entity:21)	forward	validation
+fw_0_4_10	deep	4	fw_c_00	40	41	fw_c_00(entity:40,entity:41)	forward	validation
+fw_1_2_6	round2	2	fw_c_01	8333353	8333354	fw_c_01(entity:8333353,entity:8333354)	forward	validation
+fw_1_4_10	deep	4	fw_c_01	8333373	8333374	fw_c_01(entity:8333373,entity:8333374)	forward	validation
+fw_2_2_6	round2	2	fw_c_02	16666686	16666687	fw_c_02(entity:16666686,entity:16666687)	forward	validation
+fw_2_4_10	deep	4	fw_c_02	16666706	16666707	fw_c_02(entity:16666706,entity:16666707)	forward	validation
+fw_3_2_6	round2	2	fw_c_03	25000019	25000020	fw_c_03(entity:25000019,entity:25000020)	forward	validation
+fw_3_4_10	deep	4	fw_c_03	25000039	25000040	fw_c_03(entity:25000039,entity:25000040)	forward	validation

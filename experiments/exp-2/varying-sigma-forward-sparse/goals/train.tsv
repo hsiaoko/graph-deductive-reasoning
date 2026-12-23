@@ -1,0 +1,17 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_0_1_0	round1	1	fw_c_00	0	1	fw_c_00(entity:0,entity:1)	forward	train
+fw_0_2_4	round2	2	fw_c_00	12	13	fw_c_00(entity:12,entity:13)	forward	train
+fw_0_4_9	deep	4	fw_c_00	34	35	fw_c_00(entity:34,entity:35)	forward	train
+fw_0_8_13	deep	8	fw_c_00	62	63	fw_c_00(entity:62,entity:63)	forward	train
+fw_1_1_0	round1	1	fw_c_01	8333333	8333334	fw_c_01(entity:8333333,entity:8333334)	forward	train
+fw_1_2_5	round2	2	fw_c_01	8333349	8333350	fw_c_01(entity:8333349,entity:8333350)	forward	train
+fw_1_4_9	deep	4	fw_c_01	8333367	8333368	fw_c_01(entity:8333367,entity:8333368)	forward	train
+fw_1_8_12	deep	8	fw_c_01	8333385	8333386	fw_c_01(entity:8333385,entity:8333386)	forward	train
+fw_2_1_0	round1	1	fw_c_02	16666666	16666667	fw_c_02(entity:16666666,entity:16666667)	forward	train
+fw_2_2_4	round2	2	fw_c_02	16666678	16666679	fw_c_02(entity:16666678,entity:16666679)	forward	train
+fw_2_4_9	deep	4	fw_c_02	16666700	16666701	fw_c_02(entity:16666700,entity:16666701)	forward	train
+fw_2_8_12	deep	8	fw_c_02	16666718	16666719	fw_c_02(entity:16666718,entity:16666719)	forward	train
+fw_3_1_0	round1	1	fw_c_03	24999999	25000000	fw_c_03(entity:24999999,entity:25000000)	forward	train
+fw_3_2_4	round2	2	fw_c_03	25000011	25000012	fw_c_03(entity:25000011,entity:25000012)	forward	train
+fw_3_4_8	deep	4	fw_c_03	25000027	25000028	fw_c_03(entity:25000027,entity:25000028)	forward	train
+fw_3_8_13	deep	8	fw_c_03	25000061	25000062	fw_c_03(entity:25000061,entity:25000062)	forward	train

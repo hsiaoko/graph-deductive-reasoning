@@ -1,0 +1,31 @@
+rule:
+  id: fw_base_sim_7
+  name: fw_base_sim_7
+  labels:
+    fw_b_07: 86
+    fw_c_07: 87
+    fw_a_07: 85
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_07
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_3
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_3
+    threshold: 0.8

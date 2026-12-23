@@ -76,10 +76,13 @@ double LearnedPolicy::Predict(const ScoredMotif& candidate) {
 }
 
 double LearnedPolicy::Score(const ScoredMotif& candidate) {
-  // Short-circuit: Predict encodes the consequent fact (HDC encode/project),
-  // and this runs at ready-insertion time inside GenerateStar, so its cost is
-  // booked to generation_wall, not score_wall. Skip it when it cannot affect
-  // the priority (relevance_weight_ == 0).
+  if (selective_hybrid_) {
+    const double symbolic = candidate.goal_binding +
+                            0.5 * (1.0 + std::tanh(candidate.total));
+    if (candidate.rel_evd > hybrid_evidence_max_) return symbolic;
+    const double prediction = Predict(candidate);
+    return prediction >= hybrid_prediction_min_ ? 4.0 + prediction : symbolic;
+  }
   if (relevance_weight_ == 0.0) return handcrafted_weight_ * candidate.total;
   return handcrafted_weight_ * candidate.total +
          relevance_weight_ * Predict(candidate);
@@ -87,7 +90,7 @@ double LearnedPolicy::Score(const ScoredMotif& candidate) {
 
 double LearnedPolicy::SelectionPriorityForCandidate(
     std::uint64_t action_id, const ScoredMotif& candidate) {
-  if (!competitive_gate_) return Score(candidate);
+  if (selective_hybrid_ || !competitive_gate_) return Score(candidate);
   const double f = candidate.total;
   // Predict is a sigmoid in (0,1), so hw*f + rel is a strict upper bound on the
   // blended score. If even that ceiling is below the live heap max, the model
@@ -121,7 +124,13 @@ std::optional<std::size_t> LearnedPolicy::Select(
   double best_score = Score(candidates[0]);
   for (std::size_t i = 1; i < candidates.size(); ++i) {
     const double score = Score(candidates[i]);
-    if (score > best_score) {
+    bool higher = score > best_score;
+    if (candidates[i].rel != candidates[best].rel) {
+      higher = candidates[i].rel > candidates[best].rel;
+    } else if (candidates[i].goal_binding != candidates[best].goal_binding) {
+      higher = candidates[i].goal_binding > candidates[best].goal_binding;
+    }
+    if (higher) {
       best = i;
       best_score = score;
     }
@@ -145,6 +154,12 @@ std::vector<std::size_t> LearnedPolicy::SelectBatch(
   }
   std::stable_sort(predictions.begin(), predictions.end(),
                    [&](const auto& left, const auto& right) {
+                     const auto& lhs = *candidates[left.second].score;
+                     const auto& rhs = *candidates[right.second].score;
+                     if (lhs.rel != rhs.rel) return lhs.rel > rhs.rel;
+                     if (lhs.goal_binding != rhs.goal_binding) {
+                       return lhs.goal_binding > rhs.goal_binding;
+                     }
                      if (left.first != right.first)
                        return left.first > right.first;
                      return candidates[left.second].action_id <

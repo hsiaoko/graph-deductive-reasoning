@@ -1,0 +1,29 @@
+rule:
+  id: gar_046411
+  name: drug-drug_irritable_bowel_syndrome(x0:drug,x1:drug) ∧ drug-drug_substance-related_disorder^-1(x1:drug,x2:drug) → drug-drug_endocrine_system_disease(x0:drug,x2:drug)
+  labels:
+    drug-drug_endocrine_system_disease: 11
+    drug: 2
+    drug-drug_substance-related_disorder^-1: 87
+    drug-drug_irritable_bowel_syndrome: 20
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_endocrine_system_disease
+  quality:
+    support: 20346
+    confidence: 0.50647216967041719
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

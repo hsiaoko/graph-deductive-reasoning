@@ -1,0 +1,30 @@
+rule:
+  id: r346_fw_recursive_sim_a0_t80_2
+  name: r346_fw_recursive_sim_a0_t80_2
+  labels:
+    fw_b_02: 71
+    fw_c_02: 72
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_02
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_0
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_0
+    threshold: 0.8

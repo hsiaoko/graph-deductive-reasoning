@@ -1,0 +1,19 @@
+rule:
+  id: r154_fw_aa_1
+  name: r154_fw_aa_1
+  labels:
+    fw_c_01: 69
+    fw_a_01: 67
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_01

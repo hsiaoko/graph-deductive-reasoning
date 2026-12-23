@@ -13,6 +13,8 @@
 
 namespace gar::core::engine::agent {
 
+class GpuMatchContext;
+
 struct EdgeSeed {
   std::uint32_t slot = 0;
   std::uint32_t src = 0;
@@ -46,6 +48,7 @@ class MatchBackend {
 };
 
 std::unique_ptr<MatchBackend> MakeMatchBackend(
-    MatchEngine engine, const gar::core::graph::Graph& graph);
+    MatchEngine engine, const gar::core::graph::Graph& graph,
+    const std::shared_ptr<GpuMatchContext>& context = nullptr);
 
 }  // namespace gar::core::engine::agent

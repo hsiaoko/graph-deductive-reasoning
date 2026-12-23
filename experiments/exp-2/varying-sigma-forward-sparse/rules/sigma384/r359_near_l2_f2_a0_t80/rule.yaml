@@ -1,0 +1,31 @@
+rule:
+  id: r359_near_l2_f2_a0_t80
+  name: r359_near_l2_f2_a0_t80
+  labels:
+    fw_a_02: 70
+    fw_b_02: 71
+    fw_c_02: 72
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_02
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_0
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_0
+    threshold: 0.8

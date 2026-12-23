@@ -1,0 +1,36 @@
+rule:
+  id: r55_mixed_3
+  name: r55_mixed_3
+  labels:
+    fw_a_03: 73
+    sim_q_03: 98
+    sim_p_03: 97
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_3
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_3
+    threshold: 0.8
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_a_03
+  quality:
+    support: 32
+    confidence: 0.125
+    dataset: learned-star-overall-train
+    miner: proof-dag-rule-efficiency-v1

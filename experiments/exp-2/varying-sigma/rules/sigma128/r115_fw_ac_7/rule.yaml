@@ -1,0 +1,19 @@
+rule:
+  id: r115_fw_ac_7
+  name: r115_fw_ac_7
+  labels:
+    fw_c_07: 87
+    fw_a_07: 85
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_07

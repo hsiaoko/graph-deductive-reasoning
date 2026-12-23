@@ -18,7 +18,9 @@ class LearnedPolicy final : public Policy {
   LearnedPolicy(const RelevanceModel* model, FactEncoder encoder, Goal goal,
                 const std::vector<GARule>* rules, const CostModel* cost_model,
                 double handcrafted_weight = 0.0, double relevance_weight = 1.0,
-                bool competitive_gate = false)
+                bool competitive_gate = false, bool selective_hybrid = false,
+                double hybrid_evidence_max = 0.75,
+                double hybrid_prediction_min = 0.65)
       : model_(model),
         encoder_(std::move(encoder)),
         goal_(goal),
@@ -27,6 +29,9 @@ class LearnedPolicy final : public Policy {
         handcrafted_weight_(handcrafted_weight),
         relevance_weight_(relevance_weight),
         competitive_gate_(competitive_gate),
+        selective_hybrid_(selective_hybrid),
+        hybrid_evidence_max_(hybrid_evidence_max),
+        hybrid_prediction_min_(hybrid_prediction_min),
         goal_vector_(encoder_.EncodeGoal(goal_)),
         goal_projection_(model_->ProjectGoal(goal_vector_)) {}
 
@@ -34,6 +39,8 @@ class LearnedPolicy final : public Policy {
 
   bool SupportsScoreView() const override { return true; }
   bool PrefersHighestScore() const override { return true; }
+  bool PrefersRelevanceFirst() const override { return true; }
+  bool PrefersGoalBinding() const override { return true; }
 
   double SelectionPriorityForCandidate(std::uint64_t action_id,
                                        const ScoredMotif& candidate) override;
@@ -66,6 +73,9 @@ class LearnedPolicy final : public Policy {
   // is a heuristic: a cold candidate is not re-scored when the heap max later
   // drops, so ranking is approximate (measured against derived count).
   bool competitive_gate_;
+  bool selective_hybrid_;
+  double hybrid_evidence_max_;
+  double hybrid_prediction_min_;
   std::unordered_map<std::uint64_t, double> live_priority_;
   std::multiset<double> live_priorities_;
   gar::core::hdc::DenseVector goal_vector_;

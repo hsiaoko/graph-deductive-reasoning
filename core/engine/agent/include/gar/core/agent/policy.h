@@ -69,6 +69,7 @@ class Policy {
   virtual bool SupportsScoreValues() const { return false; }
   virtual bool PrefersHighestScore() const { return false; }
   virtual bool PrefersRelevanceFirst() const { return false; }
+  virtual bool PrefersGoalBinding() const { return true; }
   virtual double SelectionPriority(std::uint64_t action_id, double total) {
     (void)action_id;
     return total;

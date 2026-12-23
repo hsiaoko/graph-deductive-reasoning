@@ -1,0 +1,20 @@
+rule:
+  id: r82_fw_recursive2_1
+  name: r82_fw_recursive2_1
+  labels:
+    fw_b_01: 68
+    fw_c_01: 69
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_01

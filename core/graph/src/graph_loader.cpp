@@ -1,6 +1,7 @@
 #include "gar/core/graph/graph_loader.h"
 
 #include <algorithm>
+#include <charconv>
 #include <fstream>
 #include <stdexcept>
 
@@ -13,19 +14,19 @@ std::vector<std::string> ReadNames(const std::filesystem::path& path) {
   if (!in) {
     throw std::runtime_error("Graph: cannot open " + path.string());
   }
-  // Names are stored in id order: "id \t name".
-  std::vector<std::pair<std::uint32_t, std::string>> rows;
+  std::vector<std::string> names;
   std::string line;
   while (std::getline(in, line)) {
     const auto tab = line.find('\t');
     if (tab == std::string::npos) continue;
-    rows.emplace_back(static_cast<std::uint32_t>(std::stoul(line.substr(0, tab))),
-                      line.substr(tab + 1));
+    std::uint32_t id = 0;
+    const auto result = std::from_chars(line.data(), line.data() + tab, id);
+    if (result.ec != std::errc{}) {
+      throw std::runtime_error("Graph: invalid id in " + path.string());
+    }
+    if (id >= names.size()) names.resize(static_cast<std::size_t>(id) + 1);
+    names[id].assign(line, tab + 1, std::string::npos);
   }
-  std::sort(rows.begin(), rows.end(),
-            [](const auto& a, const auto& b) { return a.first < b.first; });
-  std::vector<std::string> names(rows.empty() ? 0 : rows.back().first + 1);
-  for (auto& [id, name] : rows) names[id] = std::move(name);
   return names;
 }
 
@@ -73,7 +74,8 @@ gar::core::graph::Graph LoadGraph(const std::filesystem::path& dir,
     }
     return v;
   };
-  in.seekg(sizeof(std::uint32_t) * 3 * n, std::ios::beg);  // skip gid/degrees
+  auto global_ids = read_vec(n);
+  in.seekg(sizeof(std::uint32_t) * 2 * n, std::ios::cur);  // skip degrees
   auto in_off = read_vec(n + 1);
   auto out_off = read_vec(n + 1);
   (void)in_off;
@@ -94,11 +96,12 @@ gar::core::graph::Graph LoadGraph(const std::filesystem::path& dir,
     throw std::runtime_error("Graph: relationship.bin truncated");
   }
 
-  // Expand CSR slots to triples.
+  // MatrixGraph compacts visited vertices. CSR arrays use local IDs while edge
+  // destinations remain global IDs.
   std::vector<std::uint32_t> buf(3 * m);
-  for (std::uint32_t v = 0; v < n; ++v) {
-    for (std::uint32_t e = out_off[v]; e < out_off[v + 1]; ++e) {
-      buf[3 * e] = v;
+  for (std::uint32_t local = 0; local < n; ++local) {
+    for (std::uint32_t e = out_off[local]; e < out_off[local + 1]; ++e) {
+      buf[3 * e] = global_ids[local];
       buf[3 * e + 1] = static_cast<std::uint32_t>(rel[e]);
       buf[3 * e + 2] = out_edges[e];
     }

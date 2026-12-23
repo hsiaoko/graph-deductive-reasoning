@@ -1,0 +1,29 @@
+{
+  "test": {
+    "count": 20,
+    "families": {
+      "forward": 10,
+      "mixed": 2,
+      "similarity": 8
+    },
+    "sha256": "eb3e8e3da2b8a4dbfcd8cfeec39fab4fe8f3c59600b6d541af6f384dd3662357"
+  },
+  "train": {
+    "count": 64,
+    "families": {
+      "forward": 32,
+      "mixed": 16,
+      "similarity": 16
+    },
+    "sha256": "40b220ffafa269fcd462175ad9b05042bf3489111dacbddefc432d20419c8211"
+  },
+  "validation": {
+    "count": 32,
+    "families": {
+      "forward": 16,
+      "mixed": 8,
+      "similarity": 8
+    },
+    "sha256": "3e4fc70122fe71a2f9375c39d54d7f9ddc67dc17ca767d93ae592934828c6529"
+  }
+}

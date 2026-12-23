@@ -1,0 +1,162 @@
+{
+  "families": {
+    "forward": 16,
+    "hard_cc": 8,
+    "mixed": 4,
+    "similarity": 4
+  },
+  "goals": 20,
+  "learned_sha256": "291c82e549498723773af9eed53ac54a6a731fe0862d2ac613d34e5d4f156559",
+  "mapping": [
+    {
+      "rule_id": "r01_fw_base_0",
+      "source_id": "fw_base_0"
+    },
+    {
+      "rule_id": "r51_fw_base_1",
+      "source_id": "fw_base_1"
+    },
+    {
+      "rule_id": "r44_fw_base_2",
+      "source_id": "fw_base_2"
+    },
+    {
+      "rule_id": "r54_fw_base_3",
+      "source_id": "fw_base_3"
+    },
+    {
+      "rule_id": "r63_fw_base_4",
+      "source_id": "fw_base_4"
+    },
+    {
+      "rule_id": "r58_fw_base_5",
+      "source_id": "fw_base_5"
+    },
+    {
+      "rule_id": "r38_fw_base_6",
+      "source_id": "fw_base_6"
+    },
+    {
+      "rule_id": "r50_fw_base_7",
+      "source_id": "fw_base_7"
+    },
+    {
+      "rule_id": "r05_fw_recursive_0",
+      "source_id": "fw_recursive_0"
+    },
+    {
+      "rule_id": "r09_fw_recursive_1",
+      "source_id": "fw_recursive_1"
+    },
+    {
+      "rule_id": "r11_fw_recursive_2",
+      "source_id": "fw_recursive_2"
+    },
+    {
+      "rule_id": "r57_fw_recursive_3",
+      "source_id": "fw_recursive_3"
+    },
+    {
+      "rule_id": "r22_fw_recursive_4",
+      "source_id": "fw_recursive_4"
+    },
+    {
+      "rule_id": "r19_fw_recursive_5",
+      "source_id": "fw_recursive_5"
+    },
+    {
+      "rule_id": "r27_fw_recursive_6",
+      "source_id": "fw_recursive_6"
+    },
+    {
+      "rule_id": "r25_fw_recursive_7",
+      "source_id": "fw_recursive_7"
+    },
+    {
+      "rule_id": "r14_sim_jaccard_0",
+      "source_id": "sim_jaccard_0"
+    },
+    {
+      "rule_id": "r20_sim_jaccard_1",
+      "source_id": "sim_jaccard_1"
+    },
+    {
+      "rule_id": "r46_sim_jaccard_2",
+      "source_id": "sim_jaccard_2"
+    },
+    {
+      "rule_id": "r30_sim_jaccard_3",
+      "source_id": "sim_jaccard_3"
+    },
+    {
+      "rule_id": "r18_mixed_0",
+      "source_id": "mixed_0"
+    },
+    {
+      "rule_id": "r43_mixed_1",
+      "source_id": "mixed_1"
+    },
+    {
+      "rule_id": "r13_mixed_2",
+      "source_id": "mixed_2"
+    },
+    {
+      "rule_id": "r55_mixed_3",
+      "source_id": "mixed_3"
+    },
+    {
+      "rule_id": "r23_fw_cc_0",
+      "source_id": "fw_cc_0"
+    },
+    {
+      "rule_id": "r39_fw_cc_1",
+      "source_id": "fw_cc_1"
+    },
+    {
+      "rule_id": "r06_fw_cc_2",
+      "source_id": "fw_cc_2"
+    },
+    {
+      "rule_id": "r40_fw_cc_3",
+      "source_id": "fw_cc_3"
+    },
+    {
+      "rule_id": "r21_fw_cc_4",
+      "source_id": "fw_cc_4"
+    },
+    {
+      "rule_id": "r59_fw_cc_5",
+      "source_id": "fw_cc_5"
+    },
+    {
+      "rule_id": "r48_fw_cc_6",
+      "source_id": "fw_cc_6"
+    },
+    {
+      "rule_id": "r41_fw_cc_7",
+      "source_id": "fw_cc_7"
+    }
+  ],
+  "plain_sha256": "730f157001ed0d32ca18ebcd4102fd1cf258bc5790e3b7863267c0474a721a0e",
+  "proof_rules": [
+    "fw_base_0",
+    "fw_base_1",
+    "fw_base_2",
+    "fw_base_3",
+    "fw_base_5",
+    "fw_base_6",
+    "fw_recursive_0",
+    "fw_recursive_1",
+    "fw_recursive_2",
+    "fw_recursive_3",
+    "fw_recursive_5",
+    "fw_recursive_6",
+    "mixed_1",
+    "sim_jaccard_0",
+    "sim_jaccard_1",
+    "sim_jaccard_2",
+    "sim_jaccard_3"
+  ],
+  "rules": 32,
+  "source_rules": 68
+}

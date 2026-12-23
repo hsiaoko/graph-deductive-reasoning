@@ -1,0 +1,31 @@
+rule:
+  id: r014_near_l2_f3_a1_t75
+  name: r014_near_l2_f3_a1_t75
+  labels:
+    fw_a_03: 73
+    fw_b_03: 74
+    fw_c_03: 75
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_03
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_1
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_1
+    threshold: 0.75

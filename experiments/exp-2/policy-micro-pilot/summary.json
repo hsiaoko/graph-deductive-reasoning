@@ -1,0 +1,283 @@
+{
+  "complete_ground_truth": true,
+  "dataset": "policy-micro-pilot",
+  "goals": 4,
+  "learned_vs_deterministic": {
+    "left_fewer_derived": 0,
+    "paired_hits": 4,
+    "right_fewer_derived": 3
+  },
+  "method_seeds": {
+    "deterministic": [
+      7
+    ],
+    "learned": [
+      7
+    ],
+    "learned-star": [
+      7
+    ],
+    "selective-hybrid": [
+      7
+    ]
+  },
+  "methods": {
+    "deterministic": {
+      "caps": 0,
+      "derived_sum": 222,
+      "eligible_efficiency": true,
+      "goals": 4,
+      "hits": 4,
+      "observed": 4,
+      "panel_end_to_end_wall": 0.36502076499164104,
+      "soundness_failures": 0,
+      "soundness_pass": 4,
+      "soundness_verified": 4,
+      "wall_sum": 0.062628904
+    },
+    "learned": {
+      "caps": 0,
+      "derived_sum": 222,
+      "eligible_efficiency": true,
+      "goals": 4,
+      "hits": 4,
+      "observed": 4,
+      "panel_end_to_end_wall": 0.36529996804893017,
+      "soundness_failures": 0,
+      "soundness_pass": 4,
+      "soundness_verified": 4,
+      "wall_sum": 0.05952291
+    },
+    "learned-star": {
+      "caps": 0,
+      "derived_sum": 112,
+      "eligible_efficiency": true,
+      "goals": 4,
+      "hits": 4,
+      "observed": 4,
+      "panel_end_to_end_wall": 0.31502818688750267,
+      "soundness_failures": 0,
+      "soundness_pass": 4,
+      "soundness_verified": 4,
+      "wall_sum": 0.02634689
+    },
+    "selective-hybrid": {
+      "caps": 0,
+      "derived_sum": 222,
+      "eligible_efficiency": true,
+      "goals": 4,
+      "hits": 4,
+      "observed": 4,
+      "panel_end_to_end_wall": 0.3648195853456855,
+      "soundness_failures": 0,
+      "soundness_pass": 4,
+      "soundness_verified": 4,
+      "wall_sum": 0.057436121
+    }
+  },
+  "per_goal": {
+    "deterministic": [
+      {
+        "caps": 0,
+        "derived": 1,
+        "goal_id": "fw_0_1_3",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 1,
+        "soundness": true,
+        "stratum": "round1",
+        "wall": 0.000915004
+      },
+      {
+        "caps": 0,
+        "derived": 34,
+        "goal_id": "fw_0_2_7",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 2,
+        "soundness": true,
+        "stratum": "round2",
+        "wall": 0.0253918
+      },
+      {
+        "caps": 0,
+        "derived": 64,
+        "goal_id": "fw_0_4_11",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 4,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.0167175
+      },
+      {
+        "caps": 0,
+        "derived": 123,
+        "goal_id": "fw_0_8_15",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 8,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.0196046
+      }
+    ],
+    "learned": [
+      {
+        "caps": 0,
+        "derived": 1,
+        "goal_id": "fw_0_1_3",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 1,
+        "soundness": true,
+        "stratum": "round1",
+        "wall": 0.00100231
+      },
+      {
+        "caps": 0,
+        "derived": 34,
+        "goal_id": "fw_0_2_7",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 2,
+        "soundness": true,
+        "stratum": "round2",
+        "wall": 0.0245433
+      },
+      {
+        "caps": 0,
+        "derived": 64,
+        "goal_id": "fw_0_4_11",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 4,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.0163847
+      },
+      {
+        "caps": 0,
+        "derived": 123,
+        "goal_id": "fw_0_8_15",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 8,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.0175926
+      }
+    ],
+    "learned-star": [
+      {
+        "caps": 0,
+        "derived": 1,
+        "goal_id": "fw_0_1_3",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": true,
+        "round": 1,
+        "soundness": true,
+        "stratum": "round1",
+        "wall": 0.00957178
+      },
+      {
+        "caps": 0,
+        "derived": 17,
+        "goal_id": "fw_0_2_7",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": true,
+        "round": 2,
+        "soundness": true,
+        "stratum": "round2",
+        "wall": 0.00613024
+      },
+      {
+        "caps": 0,
+        "derived": 37,
+        "goal_id": "fw_0_4_11",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": true,
+        "round": 4,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.00536722
+      },
+      {
+        "caps": 0,
+        "derived": 57,
+        "goal_id": "fw_0_8_15",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": true,
+        "round": 8,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.00527765
+      }
+    ],
+    "selective-hybrid": [
+      {
+        "caps": 0,
+        "derived": 1,
+        "goal_id": "fw_0_1_3",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 1,
+        "soundness": true,
+        "stratum": "round1",
+        "wall": 0.000836221
+      },
+      {
+        "caps": 0,
+        "derived": 34,
+        "goal_id": "fw_0_2_7",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 2,
+        "soundness": true,
+        "stratum": "round2",
+        "wall": 0.0234026
+      },
+      {
+        "caps": 0,
+        "derived": 64,
+        "goal_id": "fw_0_4_11",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 4,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.0161079
+      },
+      {
+        "caps": 0,
+        "derived": 123,
+        "goal_id": "fw_0_8_15",
+        "hit": true,
+        "observed": true,
+        "proof_star_active": false,
+        "round": 8,
+        "soundness": true,
+        "stratum": "deep",
+        "wall": 0.0170894
+      }
+    ]
+  },
+  "seeds": [
+    7
+  ]
+}

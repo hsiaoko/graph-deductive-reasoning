@@ -1,0 +1,24 @@
+rule:
+  id: r11_fw_recursive_2
+  name: r11_fw_recursive_2
+  labels:
+    fw_b_02: 71
+    fw_c_02: 72
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_02
+  quality:
+    support: 239
+    confidence: 0.04602510460251046
+    dataset: learned-star-overall-train
+    miner: proof-dag-rule-efficiency-v1

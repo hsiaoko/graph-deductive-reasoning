@@ -1,0 +1,2 @@
+goal_id	stratum	round	relation	src	dst	spec	family	split
+fw_1_2_6	round2	2	fw_c_01	8333353	8333354	fw_c_01(entity:8333353,entity:8333354)	forward	validation

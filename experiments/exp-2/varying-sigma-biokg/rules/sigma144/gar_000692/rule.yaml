@@ -1,0 +1,26 @@
+rule:
+  id: gar_000692
+  name: drug-drug_gastrointestinal_system_disease(x0:drug,x1:drug) → drug-drug_inherited_metabolic_disorder(x0:drug,x1:drug)
+  labels:
+    drug: 2
+    drug-drug_inherited_metabolic_disorder: 18
+    drug-drug_gastrointestinal_system_disease: 13
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_inherited_metabolic_disorder
+  quality:
+    support: 29754
+    confidence: 0.35757721427713013
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

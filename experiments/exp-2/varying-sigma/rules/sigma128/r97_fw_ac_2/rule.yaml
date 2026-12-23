@@ -1,0 +1,19 @@
+rule:
+  id: r97_fw_ac_2
+  name: r97_fw_ac_2
+  labels:
+    fw_c_02: 72
+    fw_a_02: 70
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_02

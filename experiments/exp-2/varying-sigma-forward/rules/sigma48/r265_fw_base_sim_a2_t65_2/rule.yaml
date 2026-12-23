@@ -1,0 +1,31 @@
+rule:
+  id: r265_fw_base_sim_a2_t65_2
+  name: r265_fw_base_sim_a2_t65_2
+  labels:
+    fw_c_02: 72
+    fw_b_02: 71
+    fw_a_02: 70
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_02
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 0
+      attr: dense_2
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_2
+    threshold: 0.65

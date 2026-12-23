@@ -1,0 +1,29 @@
+rule:
+  id: gar_037980
+  name: drug-drug_developmental_disorder_of_mental_health^-1(x0:drug,x1:drug) ∧ drug-drug_thoracic_disease(x1:drug,x2:drug) → drug-drug_urinary_system_disease(x0:drug,x2:drug)
+  labels:
+    drug-drug_urinary_system_disease: 38
+    drug-drug_thoracic_disease: 37
+    drug: 2
+    drug-drug_developmental_disorder_of_mental_health^-1: 61
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_urinary_system_disease
+  quality:
+    support: 36197
+    confidence: 0.48767245095925849
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

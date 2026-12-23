@@ -1,0 +1,31 @@
+rule:
+  id: r35_sim_upper_3
+  name: r35_sim_upper_3
+  labels:
+    sim_q_03: 98
+    sim_p_03: 97
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  predicates:
+  - kind: similarity
+    method: jaccard
+    lhs:
+      var: 1
+      attr: dense_3
+    op: '>='
+    rhs:
+      var: 2
+      attr: dense_3
+    threshold: 0.9
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: sim_p_03

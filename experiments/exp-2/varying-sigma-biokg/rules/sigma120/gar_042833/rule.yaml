@@ -1,0 +1,29 @@
+rule:
+  id: gar_042833
+  name: drug-drug_hematopoietic_system_diseases(x0:drug,x1:drug) ∧ drug-drug_parasitic_infectious_disease(x1:drug,x2:drug) → drug-drug_urinary_system_disease(x0:drug,x2:drug)
+  labels:
+    drug: 2
+    drug-drug_urinary_system_disease: 38
+    drug-drug_parasitic_infectious_disease: 25
+    drug-drug_hematopoietic_system_diseases: 15
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+      - id: 2
+        label: drug
+    pivot:
+      - 0
+      - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: drug-drug_urinary_system_disease
+  quality:
+    support: 8276
+    confidence: 0.56638379414180129
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

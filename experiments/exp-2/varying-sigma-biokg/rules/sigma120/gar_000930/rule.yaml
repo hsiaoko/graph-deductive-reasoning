@@ -1,0 +1,26 @@
+rule:
+  id: gar_000930
+  name: drug-drug_polycystic_ovary_syndrome(x0:drug,x1:drug) → drug-drug_developmental_disorder_of_mental_health(x0:drug,x1:drug)
+  labels:
+    drug-drug_developmental_disorder_of_mental_health: 10
+    drug: 2
+    drug-drug_polycystic_ovary_syndrome: 27
+  pattern:
+    nodes:
+      - id: 0
+        label: drug
+      - id: 1
+        label: drug
+    pivot:
+      - 0
+      - 1
+  consequent:
+    kind: edge
+    src: 0
+    dst: 1
+    label: drug-drug_developmental_disorder_of_mental_health
+  quality:
+    support: 284
+    confidence: 0.55252918287937747
+    dataset: /ssd_data/zhuxk/graphs/KG/ogbl-biokg/immutable_csr
+    miner: chain-miner-v1

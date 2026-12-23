@@ -1,0 +1,8 @@
+format numeric_ridge_v1
+feature_schema proof_star_train_quality_v1
+n_features 6
+names price pattern_edges log_support relfam conf dp0
+mean 0 0 0 0 0 0
+std 1 1 1 1 1 1
+lam 0
+target learned_rule_proof_efficiency

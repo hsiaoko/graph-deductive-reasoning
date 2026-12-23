@@ -1,0 +1,19 @@
+rule:
+  id: r386_fw_recursive_3
+  name: r386_fw_recursive_3
+  labels:
+    fw_b_03: 74
+    fw_c_03: 75
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_03

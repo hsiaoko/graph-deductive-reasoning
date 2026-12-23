@@ -1,0 +1,19 @@
+rule:
+  id: r73_fw_ca_5
+  name: r73_fw_ca_5
+  labels:
+    fw_a_05: 79
+    fw_c_05: 81
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    pivot:
+    - 0
+    - 2
+  consequent:
+    kind: edge
+    src: 0
+    dst: 2
+    label: fw_c_05

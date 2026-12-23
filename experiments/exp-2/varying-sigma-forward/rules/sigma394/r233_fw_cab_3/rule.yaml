@@ -1,0 +1,21 @@
+rule:
+  id: r233_fw_cab_3
+  name: r233_fw_cab_3
+  labels:
+    fw_b_03: 74
+    fw_a_03: 73
+    fw_c_03: 75
+  pattern:
+    nodes:
+    - id: 0
+    - id: 1
+    - id: 2
+    - id: 3
+    pivot:
+    - 0
+    - 3
+  consequent:
+    kind: edge
+    src: 0
+    dst: 3
+    label: fw_c_03
